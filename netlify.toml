@@ -30,31 +30,37 @@
   from = "/services"
   to = "/services.html"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/approach"
   to = "/approach.html"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/about"
   to = "/about.html"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/contact"
   to = "/contact.html"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/privacy"
   to = "/privacy.html"
   status = 301
+  force = true
 
 [[redirects]]
   from = "/terms"
   to = "/terms.html"
   status = 301
+  force = true
 
 [[redirects]]
   from = "http://zidditechies.com/*"
@@ -65,6 +71,62 @@
   from = "/work"
   to = "/work.html"
   status = 301
+  force = true
+
+# Static-page duplicates that Netlify's pretty URLs otherwise serve as 200
+[[redirects]]
+  from = "/index"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/index.html"
+  to = "/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/services/"
+  to = "/services.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/approach/"
+  to = "/approach.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/about/"
+  to = "/about.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/contact/"
+  to = "/contact.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/work/"
+  to = "/work.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/privacy/"
+  to = "/privacy.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/terms/"
+  to = "/terms.html"
+  status = 301
+  force = true
 
 [[redirects]]
   from = "/insights/one-team-vs-five-vendors"
