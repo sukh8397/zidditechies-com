@@ -434,3 +434,76 @@
     gap: 6px;
   }
 }
+
+/* Case-study lightbox (used by /case-studies/raja-products.html) */
+.zt-lightbox {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 24px;
+  background: rgba(4, 6, 12, 0.88);
+  -webkit-backdrop-filter: blur(8px);
+  backdrop-filter: blur(8px);
+}
+.zt-lightbox.is-open {
+  display: flex;
+}
+.zt-lightbox-inner {
+  width: 100%;
+  max-width: 960px;
+  max-height: 92vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  background: var(--panel);
+  border: 1px solid var(--line-strong);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+.zt-lightbox-inner > img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-height: 74vh;
+  object-fit: contain;
+  background: #05070d;
+}
+.zt-lightbox-meta {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 16px;
+  padding: 14px 18px;
+  border-top: 1px solid var(--line);
+}
+.zt-lightbox-close {
+  flex: none;
+  padding: 10px 16px;
+  border-radius: 10px;
+  border: 1px solid var(--line-strong);
+  background: rgba(255, 255, 255, 0.04);
+  color: #fff;
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+.zt-lightbox-close:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+.media-card-img[data-zoom-src] {
+  cursor: zoom-in;
+}
+body.zt-lb-open {
+  overflow: hidden;
+}
+@media (max-width: 580px) {
+  .zt-lightbox {
+    padding: 12px;
+  }
+  .zt-lightbox-meta {
+    padding: 12px 14px;
+  }
+}
