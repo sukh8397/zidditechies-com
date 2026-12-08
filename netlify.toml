@@ -16,14 +16,14 @@
 
 [[redirects]]
   from = "/bridge"
-  to = "https://understood-editorial-only-inherited.trycloudflare.com/"
-  status = 302
+  to = "https://zidditechies.in/tools/whatsapp-commerce-bridge"
+  status = 301
   force = true
 
 [[redirects]]
   from = "/tools/commerce-bridge"
-  to = "https://understood-editorial-only-inherited.trycloudflare.com/"
-  status = 302
+  to = "https://zidditechies.in/tools/whatsapp-commerce-bridge"
+  status = 301
   force = true
 
 [[redirects]]
