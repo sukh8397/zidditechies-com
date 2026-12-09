@@ -38,7 +38,7 @@ $dst  = Join-Path ([System.IO.Path]::GetTempPath()) 'opencode\zt-cf-build'
 if (Test-Path $dst) { Remove-Item $dst -Recurse -Force }
 New-Item -ItemType Directory -Path $dst -Force | Out-Null
 
-Get-ChildItem $repo -Force | Where-Object { $_.Name -notin @('.git', 'deploy') } | ForEach-Object {
+Get-ChildItem $repo -Force | Where-Object { $_.Name -notin @('.git', 'deploy', '.wrangler', '.netlify', 'node_modules') } | ForEach-Object {
     if ($_.PSIsContainer) { Copy-Item $_.FullName -Destination $dst -Recurse -Force }
     else { Copy-Item $_.FullName -Destination $dst -Force }
 }
