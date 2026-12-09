@@ -39,6 +39,18 @@
   force = true
 
 [[redirects]]
+  from = "/ai-lab"
+  to = "/ai-lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/ai-lab/"
+  to = "/ai-lab.html"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/services"
   to = "/services.html"
   status = 301
