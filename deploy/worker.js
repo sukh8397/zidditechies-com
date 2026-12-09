@@ -3,7 +3,9 @@
 // The site itself is static and is uploaded as Worker assets. This script only
 // adds the two behaviours assets cannot express on their own:
 //
-//   1. www -> apex, one hop, so the canonical host stays https://zidditechies.com
+//   1. http -> https and www -> apex, one hop, so the canonical host and scheme
+//      stay https://zidditechies.com. Cloudflare's _redirects does not match a
+//      "http://host/*" source rule, so the scheme upgrade is done here instead.
 //   2. POST /contact.html is forwarded server-side to the existing Netlify form
 //      endpoint, so enquiries keep arriving in the same inbox after the host move.
 //      Netlify's form API is still live even though the domain no longer points
@@ -18,8 +20,16 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    let moved = false;
+    if (url.protocol === "http:") {
+      url.protocol = "https:";
+      moved = true;
+    }
     if (url.hostname === "www.zidditechies.com") {
       url.hostname = "zidditechies.com";
+      moved = true;
+    }
+    if (moved) {
       return Response.redirect(url.toString(), 301);
     }
 

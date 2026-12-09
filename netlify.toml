@@ -21,7 +21,19 @@
   force = true
 
 [[redirects]]
+  from = "/bridge/"
+  to = "https://zidditechies.in/tools/whatsapp-commerce-bridge"
+  status = 301
+  force = true
+
+[[redirects]]
   from = "/tools/commerce-bridge"
+  to = "https://zidditechies.in/tools/whatsapp-commerce-bridge"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/tools/commerce-bridge/"
   to = "https://zidditechies.in/tools/whatsapp-commerce-bridge"
   status = 301
   force = true
@@ -136,6 +148,11 @@
 [[redirects]]
   from = "/insights/brand-growth-operating-rhythm"
   to = "/insights/brand-growth-operating-rhythm.html"
+  status = 301
+
+[[redirects]]
+  from = "/insights/free-audit-58-store-findings"
+  to = "/insights/free-audit-58-store-findings.html"
   status = 301
 
 [[redirects]]
