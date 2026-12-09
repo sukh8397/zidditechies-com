@@ -193,3 +193,14 @@
   to = "/case-studies/remembrance-design-studio.html"
   status = 301
 
+[[redirects]]
+  from = "/insights"
+  to = "/insights/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/insights/index.html"
+  to = "/insights/"
+  status = 301
+  force = true
