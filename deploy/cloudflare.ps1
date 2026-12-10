@@ -43,6 +43,15 @@ Get-ChildItem $repo -Force | Where-Object { $_.Name -notin @('.git', 'deploy', '
     else { Copy-Item $_.FullName -Destination $dst -Force }
 }
 
+# The Ziddi Ladki case study is written but awaiting owner sign-off, so it must
+# never reach production just because a deploy ran. Removing it here (rather than
+# relying on git status) keeps a stray `deploy` from publishing it.
+$withheld = Join-Path $dst "case-studies\ziddi-ladki.html"
+if (Test-Path $withheld) {
+    Remove-Item $withheld -Force
+    Write-Host "Withheld case-studies/ziddi-ladki.html (awaiting sign-off)"
+}
+
 $toml = Get-Content (Join-Path $repo "netlify.toml") -Raw
 
 # --- redirects -----------------------------------------------------------------
