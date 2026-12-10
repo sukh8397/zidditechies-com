@@ -6,7 +6,8 @@
 //   1. http -> https and www -> apex, one hop, so the canonical host and scheme
 //      stay https://zidditechies.com. Cloudflare's _redirects does not match a
 //      "http://host/*" source rule, so the scheme upgrade is done here instead.
-//   2. POST /contact.html is forwarded server-side to the existing Netlify form
+//   2. POST /contact.html (and POST /thanks.html, in case cached pages still
+//      target it) is forwarded server-side to the existing Netlify form
 //      endpoint, so enquiries keep arriving in the same inbox after the host move.
 //      Netlify's form API is still live even though the domain no longer points
 //      at Netlify.
@@ -33,7 +34,7 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    if (url.pathname === "/contact.html" && request.method === "POST") {
+    if ((url.pathname === "/contact.html" || url.pathname === "/thanks.html") && request.method === "POST") {
       let form;
       try {
         form = await request.formData();
