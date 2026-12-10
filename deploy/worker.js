@@ -15,7 +15,20 @@
 // Honeypot hits are answered with the thank-you redirect and never forwarded.
 
 const FORM_ENDPOINT = "https://luxury-pastelito-00698e.netlify.app/contact.html";
+
+// Each lead form posts to its own path (or to a cached thank-you path); the worker
+// forwards it to the Netlify form API under the right form name, then redirects.
+//   brand-enquiry     <- /contact.html, /thanks.html, /free-store-audit.html
+//   tool-exit-capture <- /tool-exit-capture.html (also posted cross-origin by the
+//                        diagnostic tools on zidditechies.in), /tool-exit-thanks.html
 const THANKYOU = "/thanks.html";
+const FORM_ROUTES = {
+  "/contact.html": { form: "brand-enquiry", success: THANKYOU },
+  "/thanks.html": { form: "brand-enquiry", success: THANKYOU },
+  "/free-store-audit.html": { form: "brand-enquiry", success: THANKYOU },
+  "/tool-exit-capture.html": { form: "tool-exit-capture", success: "/tool-exit-thanks.html" },
+  "/tool-exit-thanks.html": { form: "tool-exit-capture", success: "/tool-exit-thanks.html" },
+};
 
 export default {
   async fetch(request, env) {
@@ -34,7 +47,8 @@ export default {
       return Response.redirect(url.toString(), 301);
     }
 
-    if ((url.pathname === "/contact.html" || url.pathname === "/thanks.html") && request.method === "POST") {
+    const route = FORM_ROUTES[url.pathname];
+    if (route && request.method === "POST") {
       let form;
       try {
         form = await request.formData();
@@ -43,7 +57,7 @@ export default {
       }
 
       if ((form.get("bot-field") || "").toString().trim() !== "") {
-        return Response.redirect(new URL(THANKYOU, url).toString(), 303);
+        return Response.redirect(new URL(route.success, url).toString(), 303);
       }
 
       const body = new URLSearchParams();
@@ -51,7 +65,7 @@ export default {
         if (k === "bot-field") continue;
         if (typeof v === "string") body.append(k, v);
       }
-      body.set("form-name", "brand-enquiry");
+      body.set("form-name", route.form);
 
       let upstream;
       try {
@@ -74,7 +88,7 @@ export default {
         });
       }
 
-      return Response.redirect(new URL(THANKYOU, url).toString(), 303);
+      return Response.redirect(new URL(route.success, url).toString(), 303);
     }
 
     return env.ASSETS.fetch(request);

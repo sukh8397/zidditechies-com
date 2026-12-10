@@ -97,6 +97,18 @@
   status = 301
   force = true
 
+[[redirects]]
+  from = "/tool-exit-capture"
+  to = "/tool-exit-capture.html"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/tool-exit-thanks"
+  to = "/tool-exit-thanks.html"
+  status = 200
+  force = true
+
 # Static-page duplicates that Netlify's pretty URLs otherwise serve as 200
 [[redirects]]
   from = "/index"
