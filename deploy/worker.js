@@ -6,18 +6,25 @@
 //   1. http -> https and www -> apex, one hop, so the canonical host and scheme
 //      stay https://zidditechies.com. Cloudflare's _redirects does not match a
 //      "http://host/*" source rule, so the scheme upgrade is done here instead.
-//   2. POST /contact.html (and POST /thanks.html, in case cached pages still
-//      target it) is forwarded server-side to the existing Netlify form
-//      endpoint, so enquiries keep arriving in the same inbox after the host move.
-//      Netlify's form API is still live even though the domain no longer points
-//      at Netlify.
+//   2. A POST to any lead form is forwarded server-side to the single intake API
+//      on zidditechies.in (POST /api/lead) and answered with a 303 to that form's
+//      own thank-you page.
 //
-// Honeypot hits are answered with the thank-you redirect and never forwarded.
+// Why the .IN API and not Netlify: the Netlify form endpoint can no longer
+// receive a new form. Netlify only registers forms when the site is deployed,
+// this site's free credits are exhausted, and `tool-exit-capture` was therefore
+// never registered - so every tool-exit lead was dropped (HTTP 405 here, no
+// route). The .IN worker owns the write path now. The old Netlify site stays
+// online and reachable as a manual fallback, but no new lead is sent to it.
+//
+// The shared secret lives in the worker secret LEAD_INGEST_TOKEN and is never
+// in the body or the URL. Honeypot hits are answered with the thank-you
+// redirect and never forwarded.
 
-const FORM_ENDPOINT = "https://luxury-pastelito-00698e.netlify.app/contact.html";
+const LEAD_ENDPOINT = "https://zidditechies.in/api/lead";
 
 // Each lead form posts to its own path (or to a cached thank-you path); the worker
-// forwards it to the Netlify form API under the right form name, then redirects.
+// forwards it to the intake API under the right form name, then redirects.
 //   brand-enquiry     <- /contact.html, /thanks.html, /free-store-audit.html
 //   tool-exit-capture <- /tool-exit-capture.html (also posted cross-origin by the
 //                        diagnostic tools on zidditechies.in), /tool-exit-thanks.html
@@ -29,6 +36,8 @@ const FORM_ROUTES = {
   "/tool-exit-capture.html": { form: "tool-exit-capture", success: "/tool-exit-thanks.html" },
   "/tool-exit-thanks.html": { form: "tool-exit-capture", success: "/tool-exit-thanks.html" },
 };
+
+const FAILURE = "Form delivery failed. Please email hello@zidditechies.com.";
 
 export default {
   async fetch(request, env) {
@@ -67,22 +76,30 @@ export default {
       }
       body.set("form-name", route.form);
 
+      // The intake API rate-limits per visitor; behind this proxy every request
+      // would otherwise share the worker's own address.
+      const clientIp = request.headers.get("cf-connecting-ip") || "";
+
       let upstream;
       try {
-        upstream = await fetch(FORM_ENDPOINT, {
+        upstream = await fetch(LEAD_ENDPOINT, {
           method: "POST",
-          headers: { "Content-Type": "application/x-www-form-urlencoded" },
+          headers: {
+            "Content-Type": "application/x-www-form-urlencoded",
+            "x-lead-token": (env && env.LEAD_INGEST_TOKEN) || "",
+            ...(clientIp ? { "x-lead-source-ip": clientIp } : {}),
+          },
           body: body.toString(),
         });
       } catch {
-        return new Response("Form delivery failed. Please email hello@zidditechies.com.", {
+        return new Response(FAILURE, {
           status: 502,
           headers: { "Content-Type": "text/plain; charset=utf-8" },
         });
       }
 
       if (!upstream.ok) {
-        return new Response("Form delivery failed. Please email hello@zidditechies.com.", {
+        return new Response(FAILURE, {
           status: 502,
           headers: { "Content-Type": "text/plain; charset=utf-8" },
         });
