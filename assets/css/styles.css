@@ -235,6 +235,11 @@ ul{list-style:none;margin:0;padding:0}
 .service-block .points li{position:relative;padding-left:18px;font-size:.92rem;color:#cdd2e3}
 .service-block .points li::before{content:"";position:absolute;left:0;top:.7em;width:6px;height:6px;border-radius:50%;background:var(--violet)}
 
+/* Pricing ladder (services page) */
+.price-list{display:grid;gap:9px}
+.price-list li{position:relative;padding-left:18px;font-size:.92rem;color:#cdd2e3}
+.price-list li::before{content:"";position:absolute;left:0;top:.62em;width:6px;height:6px;border-radius:50%;background:var(--violet)}
+
 /* Process */
 .steps{position:relative;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:20px;margin-top:46px}
 .steps::before{content:"";position:absolute;top:27px;left:8%;right:8%;height:1px;background:linear-gradient(90deg,transparent,rgba(167,139,250,.5),transparent)}
