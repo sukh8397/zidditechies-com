@@ -178,9 +178,11 @@ body::before {
 }
 
 .lab-stamp-lockup {
-  display: inline-flex;
+  display: flex;
+  width: fit-content;
   align-items: center;
   gap: 14px;
+  margin-top: 14px;
   margin-bottom: 18px;
 }
 
@@ -189,6 +191,45 @@ body::before {
   font-size: 0.78rem;
   letter-spacing: 0.1em;
   color: var(--muted);
+}
+
+/* Override inline dark-mode hex colors inside ai-lab.html product cards */
+.card h2,
+.card h3,
+.card h4,
+.card b,
+.card strong,
+.card [style*="color:#fff"],
+.card [style*="color: #fff"],
+.card [style*="color:#f1f5f9"],
+.card [style*="color:#e2e8f0"] {
+  color: var(--text) !important;
+}
+
+.card [style*="background:rgba(15,23,42"],
+.card [style*="background:rgba(0,0,0"],
+.card [style*="background: rgba(15, 23, 42"],
+.card [style*="background: rgba(255,255,255"] {
+  background: var(--ink-2) !important;
+  border-color: var(--line) !important;
+}
+
+.card .tag,
+.card [style*="color:#c084fc"],
+.card [style*="color:#34d399"],
+.card [style*="color:#22d3ee"],
+.card [style*="color:#a855f7"] {
+  color: #1E3A8A !important;
+  background: var(--ink-2) !important;
+  border-color: var(--line-strong) !important;
+}
+
+[data-theme="dark"] .card .tag,
+[data-theme="dark"] .card [style*="color:#c084fc"],
+[data-theme="dark"] .card [style*="color:#34d399"],
+[data-theme="dark"] .card [style*="color:#22d3ee"],
+[data-theme="dark"] .card [style*="color:#a855f7"] {
+  color: #93C5FD !important;
 }
 
 .pill .dot {
