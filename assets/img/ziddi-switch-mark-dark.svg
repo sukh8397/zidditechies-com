@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 68" fill="none" role="img" aria-label="Ziddi Techies Toggle Switch Mark (Dark Surface)">
+  <!-- Outer Housing Frame (Paper White on Matte Graphite) -->
+  <rect x="4" y="4" width="112" height="60" rx="13" fill="#2A2C2E" stroke="#FBFBFB" stroke-width="5.5"/>
+
+  <!-- Left Flat Cavity -->
+  <rect x="13" y="15" width="52" height="38" rx="7" fill="#181A1B"/>
+
+  <!-- Raised Right Rocker Housing -->
+  <path d="M54 15L91 11.5C97.5 11 104 14 104 20V46.5C104 51 100.5 53.5 95 53.5L54 53V15Z" fill="#181A1B"/>
+
+  <!-- Front Signal Amber Panel -->
+  <path d="M61 18.5C61 17.7 61.6 17.1 62.4 17L85.8 15.2C86.6 15.1 87.3 15.7 87.3 16.5V47.6C87.3 48.4 86.7 49 85.9 49.1L62.5 50.4C61.7 50.4 61 49.8 61 49V18.5Z" fill="#F59E0B"/>
+
+  <!-- Right Side-Bevel Signal Amber Strip -->
+  <path d="M91.8 16.3C91.8 15.6 92.5 15.1 93.2 15.4L97.8 17.3C98.4 17.6 98.8 18.1 98.8 18.8V46.5C98.8 47.2 98.3 47.8 97.6 47.9L93.1 48.8C92.4 48.9 91.8 48.4 91.8 47.7V16.3Z" fill="#F59E0B"/>
+</svg>

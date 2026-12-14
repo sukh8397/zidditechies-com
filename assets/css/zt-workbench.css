@@ -1,0 +1,313 @@
+/* ==========================================================================
+   ZIDDI TECHIES — DIRECTION 01: THE OPEN WORKBENCH (Archive ZT-OW-01)
+   Complete theme makeover for zidditechies.com & zidditechies.in
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  --ink: #FBFBFB;
+  --ink-2: #F3F4F6;
+  --panel: #FFFFFF;
+  --panel-2: #F3F4F6;
+  --line: #D1D5DB;
+  --line-strong: #2A2C2E;
+  --text: #2A2C2E;
+  --muted: #52565B;
+  --dim: #6B7280;
+  --violet: #F59E0B;
+  --violet-2: #D97706;
+  --cyan: #F59E0B;
+  --grad: linear-gradient(120deg, #2A2C2E 0%, #F59E0B 100%);
+  --grad-soft: linear-gradient(140deg, rgba(245, 158, 11, 0.14), rgba(42, 44, 46, 0.04));
+  --shadow: 0 14px 36px -20px rgba(42, 44, 46, 0.16);
+  --font-head: "Space Grotesk", "Segoe UI", system-ui, sans-serif;
+  --font-body: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+  --font-mono: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+[data-theme="dark"] {
+  --ink: #2A2C2E;
+  --ink-2: #222426;
+  --panel: #222426;
+  --panel-2: #323538;
+  --line: #3E4246;
+  --line-strong: #FBFBFB;
+  --text: #FBFBFB;
+  --muted: #D1D5DB;
+  --dim: #9CA3AF;
+  --violet: #F59E0B;
+  --violet-2: #FBBF24;
+  --cyan: #F59E0B;
+  --grad: linear-gradient(120deg, #FBFBFB 0%, #F59E0B 100%);
+  --grad-soft: linear-gradient(140deg, rgba(245, 158, 11, 0.16), rgba(251, 251, 251, 0.04));
+  --shadow: 0 22px 60px -24px rgba(0, 0, 0, 0.65);
+}
+
+body {
+  background: var(--ink);
+  color: var(--text);
+  transition: background-color 220ms cubic-bezier(0.22, 1, 0.36, 1), color 220ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Replace old violet/cyan radial glow with subtle workbench architectural grid */
+body::before {
+  background-image:
+    linear-gradient(to right, rgba(42, 44, 46, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(42, 44, 46, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+[data-theme="dark"] body::before {
+  background-image:
+    linear-gradient(to right, rgba(251, 251, 251, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 251, 251, 0.035) 1px, transparent 1px);
+  background-size: 32px 32px;
+}
+
+::selection {
+  background: rgba(245, 158, 11, 0.35);
+  color: #2A2C2E;
+}
+
+/* Topline & Header */
+.topline {
+  background: #2A2C2E;
+  color: #D1D5DB;
+  border-bottom: 1px solid #3E4246;
+}
+
+.topline strong {
+  color: #FBFBFB;
+}
+
+.topline a {
+  color: #F59E0B;
+}
+
+.site-header {
+  background: rgba(251, 251, 251, 0.92);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+[data-theme="dark"] .site-header {
+  background: rgba(42, 44, 46, 0.92);
+}
+
+.brand-name small {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  letter-spacing: 0.12em;
+}
+
+.nav a {
+  color: var(--muted);
+}
+
+.nav a:hover,
+.nav a[aria-current="page"] {
+  color: var(--text);
+}
+
+/* Eyebrows, Pills & Buttons */
+.eyebrow {
+  font-family: var(--font-mono);
+  color: var(--muted);
+}
+
+.eyebrow::before {
+  background: #F59E0B;
+}
+
+.gradient-text {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  color: #F59E0B;
+}
+
+.btn-primary,
+.nav .btn-primary {
+  background: #F59E0B;
+  color: #2A2C2E;
+  border: 1.5px solid #2A2C2E;
+  font-weight: 700;
+  box-shadow: 0 2px 0 #2A2C2E;
+}
+
+.btn-primary:hover,
+.nav .btn-primary:hover {
+  background: #FBBF24;
+  color: #2A2C2E;
+  transform: translateY(-1px);
+  box-shadow: 0 3px 0 #2A2C2E;
+}
+
+.btn-ghost {
+  background: transparent;
+  color: var(--text);
+  border: 1.5px solid var(--line-strong);
+}
+
+.btn-ghost:hover {
+  background: var(--text);
+  color: var(--ink);
+}
+
+.pill {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  color: var(--text);
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+}
+
+.pill .dot {
+  background: #F59E0B;
+}
+
+/* Cards & System Panels */
+.card,
+.sys-card,
+.pillar-card,
+.faq-item,
+.contact-card,
+.form-card,
+.client-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+  box-shadow: var(--shadow);
+}
+
+.crumb a:hover {
+  color: var(--text);
+}
+
+.device-mockup-3d {
+  background: #2A2C2E;
+  border-bottom: 1px solid var(--line);
+  box-shadow: 0 20px 40px -18px rgba(42, 44, 46, 0.35);
+}
+
+.client-card:hover .device-mockup-3d {
+  box-shadow: 0 24px 48px -16px rgba(42, 44, 46, 0.45), 0 0 0 2px #F59E0B;
+}
+
+.device-browser-bar {
+  background: rgba(42, 44, 46, 0.92);
+  border-bottom: 1px solid #3E4246;
+}
+
+/* Footer */
+.site-footer {
+  background: #2A2C2E;
+  color: #FBFBFB;
+  border-top: 1px solid #3E4246;
+}
+
+.site-footer a,
+.site-footer p,
+.site-footer small {
+  color: #D1D5DB;
+}
+
+.site-footer a:hover {
+  color: #F59E0B;
+}
+
+/* ==========================================================================
+   Exact Interactive Toggle Switch (Zero Design Drift)
+   ========================================================================== */
+.zt-switch-btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  user-select: none;
+  flex-shrink: 0;
+  -webkit-tap-highlight-color: transparent;
+  transition: transform 80ms cubic-bezier(0.2, 0, 0, 1), filter 160ms ease;
+}
+
+.zt-switch-btn:hover {
+  filter: drop-shadow(0 3px 6px rgba(42, 44, 46, 0.16));
+}
+
+[data-theme="dark"] .zt-switch-btn:hover {
+  filter: drop-shadow(0 3px 8px rgba(0, 0, 0, 0.45));
+}
+
+.zt-switch-btn.is-pressed,
+.zt-switch-btn:active {
+  transform: scale(0.965, 0.94) translateY(1px);
+}
+
+.zt-switch-btn:focus-visible {
+  outline: 2px solid #F59E0B;
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+
+.zt-switch-svg {
+  display: block;
+  width: var(--switch-width, 52px);
+  height: auto;
+  overflow: visible;
+}
+
+.zt-switch-housing {
+  fill: #FBFBFB;
+  stroke: #2A2C2E;
+  transition: fill 220ms ease, stroke 220ms ease;
+}
+
+[data-theme="dark"] .zt-switch-housing {
+  fill: #2A2C2E;
+  stroke: #FBFBFB;
+}
+
+.zt-switch-well {
+  fill: #2A2C2E;
+}
+
+[data-theme="dark"] .zt-switch-well {
+  fill: #181A1B;
+}
+
+.zt-rocker-group {
+  transform-box: fill-box;
+  transform-origin: center center;
+  transition:
+    opacity 120ms ease,
+    transform 210ms cubic-bezier(0.22, 1.38, 0.36, 1);
+}
+
+.zt-switch-btn:hover .zt-amber-face {
+  filter: brightness(1.06);
+}
+
+.zt-switch-btn[aria-checked="false"] .zt-rocker-on {
+  opacity: 0;
+  transform: translateX(-8px) scaleX(0.88);
+  pointer-events: none;
+}
+
+.zt-switch-btn[aria-checked="false"] .zt-rocker-off {
+  opacity: 1;
+  transform: translateX(0) scaleX(1);
+}
+
+.zt-switch-btn[aria-checked="true"] .zt-rocker-on {
+  opacity: 1;
+  transform: translateX(0) scaleX(1);
+}
+
+.zt-switch-btn[aria-checked="true"] .zt-rocker-off {
+  opacity: 0;
+  transform: translateX(-8px) scaleX(0.88);
+  pointer-events: none;
+}
