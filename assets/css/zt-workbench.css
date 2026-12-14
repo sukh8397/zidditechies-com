@@ -374,14 +374,162 @@ body::before {
 }
 
 .trust-badge-info small,
-.trust-tag {
+.trust-tag,
+.trust-footer-strip {
   color: var(--muted);
   font-family: var(--font-mono);
+}
+
+.trust-badge-icon {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
 }
 
 .division-card {
   background: var(--panel);
   border: 1px solid var(--line);
+}
+
+/* ==========================================================================
+   Global Hardcoded-White Text & Form/Inner-Page Contrast Overrides
+   (Ensures crisp readability in Paper White Light Mode & Matte Graphite Dark)
+   ========================================================================== */
+.nav a:hover,
+.nav a[aria-current="page"],
+.crumb a:hover,
+.copy-btn:hover,
+.client-title,
+.client-card h2,
+.client-card h3,
+.featured-card h2,
+.featured-card h3,
+.portfolio-header h1,
+.case-hero h1,
+.case-section h2,
+.case-stat-value,
+.field label,
+.faq summary {
+  color: var(--text);
+}
+
+.service-block .points li,
+.cta-band p,
+.portfolio-header .lede,
+.client-desc,
+.client-card p,
+.case-hero .lede,
+.case-section p,
+.prose p,
+.prose li {
+  color: var(--muted);
+}
+
+.service-block .service-id,
+.faq summary::after,
+.field .req,
+.channel a,
+.prose a,
+.cta-band a:not(.btn),
+.client-link,
+.client-url,
+.client-domain,
+.case-stat-label {
+  color: #B45309;
+}
+
+[data-theme="dark"] .service-block .service-id,
+[data-theme="dark"] .faq summary::after,
+[data-theme="dark"] .field .req,
+[data-theme="dark"] .channel a,
+[data-theme="dark"] .prose a,
+[data-theme="dark"] .cta-band a:not(.btn),
+[data-theme="dark"] .client-link,
+[data-theme="dark"] .client-url,
+[data-theme="dark"] .client-domain,
+[data-theme="dark"] .case-stat-label {
+  color: #F59E0B;
+}
+
+.featured-card {
+  background: var(--panel);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: 6px 6px 0 #2A2C2E;
+}
+
+[data-theme="dark"] .featured-card {
+  box-shadow: 6px 6px 0 #F59E0B;
+}
+
+.client-tags span,
+.tag-pill,
+.work-tag {
+  background: var(--ink-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+  font-family: var(--font-mono);
+}
+
+.feature-list li .ico {
+  background: #2A2C2E;
+  color: #F59E0B;
+}
+
+.cta-band,
+.faq details,
+.filter-tab,
+.case-stat,
+.case-quote {
+  background: var(--panel);
+  border-color: var(--line);
+  color: var(--text);
+}
+
+.filter-tab {
+  color: var(--muted);
+}
+
+.filter-tab:hover {
+  color: var(--text);
+  border-color: var(--line-strong);
+}
+
+.filter-tab.active {
+  background: #F59E0B;
+  color: #2A2C2E;
+  border-color: #2A2C2E;
+}
+
+.field input,
+.field select,
+.field textarea {
+  background: var(--panel);
+  color: var(--text);
+  border: 1px solid var(--line-strong);
+}
+
+.field input::placeholder,
+.field textarea::placeholder {
+  color: var(--dim);
+}
+
+.field input:focus,
+.field select:focus,
+.field textarea:focus {
+  border-color: #F59E0B;
+  box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+}
+
+.nav-toggle {
+  background: var(--ink-2);
+  color: var(--text);
+  border: 1px solid var(--line);
+}
+
+/* Keep footer explicitly Matte Graphite with high-contrast Paper White text */
+.site-footer .footer-col h4,
+.site-footer .footer-col a:hover,
+.site-footer .footer-bottom a:hover {
+  color: #FBFBFB;
 }
 
 /* Scroll Progress Workbench Bar */
