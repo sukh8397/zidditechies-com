@@ -216,6 +216,10 @@ body::before {
 
 .card .tag,
 .card [style*="color:#c084fc"],
+.card [style*="color:#d8b4fe"],
+.card [style*="color:#67e8f9"],
+.card [style*="color:#fcd34d"],
+.card [style*="color:#fbbf24"],
 .card [style*="color:#34d399"],
 .card [style*="color:#22d3ee"],
 .card [style*="color:#a855f7"] {
@@ -226,6 +230,10 @@ body::before {
 
 [data-theme="dark"] .card .tag,
 [data-theme="dark"] .card [style*="color:#c084fc"],
+[data-theme="dark"] .card [style*="color:#d8b4fe"],
+[data-theme="dark"] .card [style*="color:#67e8f9"],
+[data-theme="dark"] .card [style*="color:#fcd34d"],
+[data-theme="dark"] .card [style*="color:#fbbf24"],
 [data-theme="dark"] .card [style*="color:#34d399"],
 [data-theme="dark"] .card [style*="color:#22d3ee"],
 [data-theme="dark"] .card [style*="color:#a855f7"] {
