@@ -180,6 +180,21 @@
         var row = el.closest('.sys-row');
         if (row) row.setAttribute('data-module-on', String(nextOn));
         updateCount();
+
+        if (el.id === 'pricing-currency-switch') {
+          var prices = document.querySelectorAll('.zt-price');
+          prices.forEach(function (p) {
+            p.textContent = nextOn ? p.getAttribute('data-usd') : p.getAttribute('data-inr');
+          });
+          var inrLbl = document.getElementById('currency-label-inr');
+          var usdLbl = document.getElementById('currency-label-usd');
+          if (inrLbl && usdLbl) {
+            inrLbl.style.fontWeight = nextOn ? '400' : '700';
+            inrLbl.style.color = nextOn ? 'var(--muted)' : 'var(--text)';
+            usdLbl.style.fontWeight = nextOn ? '700' : '400';
+            usdLbl.style.color = nextOn ? 'var(--text)' : 'var(--muted)';
+          }
+        }
       });
     });
 
