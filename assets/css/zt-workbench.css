@@ -450,23 +450,85 @@ body::before {
   color: #F59E0B;
 }
 
-.featured-card {
+.client-card.featured-card,
+.stat-card,
+.media-card {
   background: var(--panel);
   border: 1.5px solid var(--line-strong);
   box-shadow: 6px 6px 0 #2A2C2E;
 }
 
-[data-theme="dark"] .featured-card {
+[data-theme="dark"] .client-card.featured-card,
+[data-theme="dark"] .stat-card,
+[data-theme="dark"] .media-card {
   box-shadow: 6px 6px 0 #F59E0B;
 }
 
+.stat-card::before {
+  background: #F59E0B;
+}
+
+.stat-card strong {
+  background: none;
+  -webkit-background-clip: initial;
+  background-clip: initial;
+  -webkit-text-fill-color: var(--text);
+  color: var(--text);
+}
+
+.stat-card span,
+.client-card-desc,
+.highlight-line {
+  color: var(--muted);
+}
+
+.client-card-title-row h3,
+.highlight-line b,
+.cs-meta-box b {
+  color: var(--text);
+}
+
+.client-card-title-row .client-url,
+.highlight-line i {
+  color: #B45309;
+}
+
+[data-theme="dark"] .client-card-title-row .client-url,
+[data-theme="dark"] .highlight-line i {
+  color: #F59E0B;
+}
+
+.client-card-title-row .client-url:hover {
+  color: var(--text);
+}
+
+.scope-pill,
 .client-tags span,
 .tag-pill,
-.work-tag {
+.work-tag,
+.filter-btn {
   background: var(--ink-2);
   color: var(--text);
   border: 1px solid var(--line);
   font-family: var(--font-mono);
+}
+
+.filter-btn:hover {
+  color: var(--text);
+  background: var(--panel);
+  border-color: var(--line-strong);
+}
+
+.filter-btn.is-active {
+  background: #F59E0B;
+  color: #2A2C2E !important;
+  border-color: #2A2C2E;
+}
+
+.client-highlights-box,
+.cs-meta-strip {
+  background: var(--ink-2);
+  border-color: var(--line);
 }
 
 .feature-list li .ico {
