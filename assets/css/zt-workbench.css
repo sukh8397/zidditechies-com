@@ -166,17 +166,235 @@ body::before {
   background: #F59E0B;
 }
 
-/* Cards & System Panels */
+/* Cards & System Panels — Tactile Workbench Elevation */
 .card,
 .sys-card,
+.pillar,
 .pillar-card,
 .faq-item,
 .contact-card,
 .form-card,
-.client-card {
+.client-card,
+.trust-badges-bar,
+.trust-badge-card,
+.compare-col {
   background: var(--panel);
   border: 1px solid var(--line);
   box-shadow: var(--shadow);
+  transition: transform 180ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 180ms ease, border-color 180ms ease;
+}
+
+.card:hover,
+.pillar:hover,
+.client-card:hover {
+  border-color: var(--line-strong);
+  transform: translate(-2px, -2px);
+  box-shadow: 4px 4px 0 #2A2C2E;
+}
+
+[data-theme="dark"] .card:hover,
+[data-theme="dark"] .pillar:hover,
+[data-theme="dark"] .client-card:hover {
+  border-color: #F59E0B;
+  box-shadow: 4px 4px 0 #F59E0B;
+}
+
+/* Hero Workbench System Card (Zero Overlap + Interactive Modules) */
+.hero-visual {
+  flex-direction: column;
+  align-items: stretch;
+  justify-content: center;
+  gap: 14px;
+  min-height: auto;
+}
+
+.hero-visual::before {
+  background: none;
+  border: 1px dashed var(--line);
+  border-radius: 22px;
+  inset: -12px;
+  filter: none;
+}
+
+.sys-card {
+  background: var(--panel);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: 6px 6px 0 #2A2C2E;
+}
+
+[data-theme="dark"] .sys-card {
+  box-shadow: 6px 6px 0 #F59E0B;
+}
+
+.sys-top span {
+  font-family: var(--font-mono);
+  color: #D97706;
+  font-weight: 600;
+}
+
+[data-theme="dark"] .sys-top span {
+  color: #F59E0B;
+}
+
+.sys-row {
+  background: var(--ink-2);
+  border: 1px solid var(--line);
+  transition: border-color 160ms ease, opacity 180ms ease;
+}
+
+.sys-row[data-module-on="false"] {
+  opacity: 0.52;
+}
+
+.sys-ico {
+  background: #2A2C2E;
+  color: #F59E0B;
+  font-family: var(--font-mono);
+  font-weight: 600;
+}
+
+[data-theme="dark"] .sys-ico {
+  background: #181A1B;
+  color: #F59E0B;
+}
+
+.sys-tag {
+  font-family: var(--font-mono);
+  color: var(--text);
+  border-color: var(--line);
+  background: var(--panel);
+}
+
+.sys-foot {
+  font-family: var(--font-mono);
+  color: var(--muted);
+  border-top: 1px solid var(--line);
+  padding-top: 12px;
+}
+
+.float-chip {
+  position: static;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #2A2C2E;
+  color: #D1D5DB;
+  border: 1px solid #3E4246;
+  border-radius: 12px;
+  padding: 12px 16px;
+  box-shadow: none;
+  font-family: var(--font-mono);
+  font-size: 0.76rem;
+}
+
+.float-chip b {
+  color: #F59E0B;
+  font-size: 0.82rem;
+}
+
+/* Division, Comparison & Pillar Overrides */
+.division-band {
+  background: var(--ink-2);
+  border-block: 1px solid var(--line);
+}
+
+.division-card.active {
+  background: var(--panel);
+  border: 1.5px solid var(--line-strong);
+  box-shadow: 5px 5px 0 #F59E0B;
+}
+
+.division-card .tag,
+.pillar-num,
+.pillar li a span {
+  font-family: var(--font-mono);
+  color: #D97706;
+}
+
+[data-theme="dark"] .division-card .tag,
+[data-theme="dark"] .pillar-num,
+[data-theme="dark"] .pillar li a span {
+  color: #F59E0B;
+}
+
+.division-card .domain {
+  font-family: var(--font-mono);
+  color: var(--text);
+}
+
+.text-link {
+  color: var(--text);
+  border-bottom-color: #F59E0B;
+}
+
+.text-link:hover {
+  color: #D97706;
+}
+
+[data-theme="dark"] .text-link:hover {
+  color: #F59E0B;
+}
+
+.compare-col.good {
+  background: var(--panel);
+  border: 1.5px solid #F59E0B;
+}
+
+.compare-col.good h3 .badge {
+  background: rgba(245, 158, 11, 0.16);
+  border-color: #F59E0B;
+  color: #D97706;
+}
+
+.compare-col.good li::before {
+  color: #D97706;
+}
+
+[data-theme="dark"] .compare-col.good li::before {
+  color: #F59E0B;
+}
+
+.pillar li a {
+  color: var(--text);
+  border-bottom-color: var(--line);
+}
+
+.pillar li a:hover {
+  color: #D97706;
+}
+
+[data-theme="dark"] .pillar li a:hover {
+  color: #F59E0B;
+}
+
+.trust-badges-head h4,
+.trust-badge-info h5 {
+  color: var(--text);
+}
+
+.trust-badge-info small,
+.trust-tag {
+  color: var(--muted);
+  font-family: var(--font-mono);
+}
+
+.division-card {
+  background: var(--panel);
+  border: 1px solid var(--line);
+}
+
+/* Scroll Progress Workbench Bar */
+.zt-scroll-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  height: 3px;
+  width: 0%;
+  background: #F59E0B;
+  z-index: 90;
+  pointer-events: none;
+  transition: width 60ms linear;
 }
 
 .crumb a:hover {

@@ -1,8 +1,8 @@
 /**
  * ZIDDI TECHIES — Tactile Mechanical Toggle Switch Engine (Production)
- * Upgrades header brand mark into the interactive Direction 01 switch.
- * Flipping the switch toggles Paper White (Workbench) <-> Matte Graphite (Lab)
- * and persists preference in localStorage.
+ * - Upgrades header brand mark into the interactive Direction 01 theme switch
+ * - Initializes any inline [data-zt-switch] controls (e.g. Hero System Modules)
+ * - Adds Signal Amber scroll-progress ruler bar
  */
 (function () {
   'use strict';
@@ -108,30 +108,11 @@
     );
   }
 
-  function applyTheme(theme) {
-    document.documentElement.setAttribute('data-theme', theme);
-    try { localStorage.setItem(STORAGE_KEY, theme); } catch (_) {}
-  }
-
-  function initHeaderSwitch() {
-    var saved = 'light';
-    try { saved = localStorage.getItem(STORAGE_KEY) || 'light'; } catch (_) {}
-    applyTheme(saved);
-
-    // Replace static brand-mark <img> in header with the interactive toggle switch
-    var brandImg = document.querySelector('.site-header .brand-mark');
-    if (!brandImg) return;
-
-    var btn = document.createElement('button');
-    btn.type = 'button';
-    btn.className = 'zt-switch-btn';
+  function wireSwitchButton(btn, size, initialOn, onToggle) {
+    btn.classList.add('zt-switch-btn');
     btn.setAttribute('role', 'switch');
-    btn.setAttribute('aria-checked', String(saved === 'light'));
-    btn.setAttribute('aria-label', 'Toggle Workbench Light / Matte Graphite Dark theme');
-    btn.title = 'Click to flip Workbench / Matte Graphite mode';
-    btn.innerHTML = renderSwitchSVG(52);
-
-    brandImg.parentNode.replaceChild(btn, brandImg);
+    btn.setAttribute('aria-checked', String(initialOn));
+    btn.innerHTML = renderSwitchSVG(size);
 
     btn.addEventListener('pointerdown', function () {
       btn.classList.add('is-pressed');
@@ -149,9 +130,82 @@
       btn.setAttribute('aria-checked', String(nextOn));
       playMechanicalSnap(nextOn);
       if (navigator.vibrate) navigator.vibrate(12);
+      if (onToggle) onToggle(nextOn);
+    });
+  }
+
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    try { localStorage.setItem(STORAGE_KEY, theme); } catch (_) {}
+  }
+
+  function initHeaderSwitch() {
+    var saved = 'light';
+    try { saved = localStorage.getItem(STORAGE_KEY) || 'light'; } catch (_) {}
+    applyTheme(saved);
+
+    var brandImg = document.querySelector('.site-header .brand-mark');
+    if (!brandImg) return;
+
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.setAttribute('aria-label', 'Toggle Workbench Light / Matte Graphite Dark theme');
+    btn.title = 'Click to flip Workbench / Matte Graphite mode';
+    brandImg.parentNode.replaceChild(btn, brandImg);
+
+    wireSwitchButton(btn, 52, saved === 'light', function (nextOn) {
       applyTheme(nextOn ? 'light' : 'dark');
     });
   }
 
-  document.addEventListener('DOMContentLoaded', initHeaderSwitch);
+  function initInlineSwitches() {
+    var inlineSwitches = document.querySelectorAll('[data-zt-switch]');
+    if (!inlineSwitches.length) return;
+
+    var statusEl = document.getElementById('sys-active-count');
+    var updateCount = function () {
+      if (!statusEl) return;
+      var total = inlineSwitches.length;
+      var active = 0;
+      inlineSwitches.forEach(function (sw) {
+        if (sw.getAttribute('aria-checked') === 'true') active++;
+      });
+      statusEl.textContent = '● ' + active + '/' + total + ' ACTIVE';
+    };
+
+    inlineSwitches.forEach(function (el) {
+      var size = Number(el.getAttribute('data-size') || 38);
+      var initial = el.getAttribute('data-state') !== 'off';
+      wireSwitchButton(el, size, initial, function (nextOn) {
+        var row = el.closest('.sys-row');
+        if (row) row.setAttribute('data-module-on', String(nextOn));
+        updateCount();
+      });
+    });
+
+    updateCount();
+  }
+
+  function initScrollRuler() {
+    var bar = document.createElement('div');
+    bar.className = 'zt-scroll-progress';
+    bar.setAttribute('aria-hidden', 'true');
+    document.body.appendChild(bar);
+
+    var onScroll = function () {
+      var doc = document.documentElement;
+      var max = doc.scrollHeight - window.innerHeight;
+      var pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
+      bar.style.width = pct.toFixed(1) + '%';
+    };
+
+    window.addEventListener('scroll', onScroll, { passive: true });
+    onScroll();
+  }
+
+  document.addEventListener('DOMContentLoaded', function () {
+    initHeaderSwitch();
+    initInlineSwitches();
+    initScrollRuler();
+  });
 })();
