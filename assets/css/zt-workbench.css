@@ -430,11 +430,19 @@ body::before {
 .channel a,
 .prose a,
 .cta-band a:not(.btn),
+.contact-card a:not(.btn),
+.form-card a:not(.btn),
 .client-link,
 .client-url,
 .client-domain,
 .case-stat-label {
   color: #B45309;
+}
+
+.card .btn {
+  max-width: 100%;
+  white-space: normal;
+  text-align: center;
 }
 
 [data-theme="dark"] .service-block .service-id,
