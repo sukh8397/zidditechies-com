@@ -1,0 +1,200 @@
+/* ==========================================================================
+   ZIDDI TECHIES // LAB — DIRECTION 02: THE PACKAGED PRODUCT HOUSE
+   Archive: ZT-PPH-02 | Heavy Ink Black #0B0B0B | Warm White #FBF9F5 |
+   Soft Paper Grey #EAE7E1 | Blueprint Indigo #1E3A8A
+   ========================================================================== */
+
+:root,
+[data-theme="light"] {
+  --ink: #FBF9F5;
+  --ink-2: #EAE7E1;
+  --panel: #FFFFFF;
+  --panel-2: #EAE7E1;
+  --line: #D4CFC7;
+  --line-strong: #0B0B0B;
+  --text: #0B0B0B;
+  --muted: #404040;
+  --dim: #666666;
+  --violet: #1E3A8A;
+  --cyan: #1E3A8A;
+  --shadow: 0 8px 24px -18px rgba(11, 11, 11, 0.14);
+}
+
+[data-theme="dark"] {
+  --ink: #0B0B0B;
+  --ink-2: #141416;
+  --panel: #141416;
+  --panel-2: #1E1F24;
+  --line: #2B2D33;
+  --line-strong: #FBF9F5;
+  --text: #FBF9F5;
+  --muted: #D4CFC7;
+  --dim: #9CA3AF;
+  --violet: #3B82F6;
+  --cyan: #93C5FD;
+}
+
+body {
+  background: var(--ink);
+  color: var(--text);
+}
+
+body::before {
+  background-image:
+    linear-gradient(to right, rgba(11, 11, 11, 0.03) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(11, 11, 11, 0.03) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+[data-theme="dark"] body::before {
+  background-image:
+    linear-gradient(to right, rgba(251, 249, 245, 0.035) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 249, 245, 0.035) 1px, transparent 1px);
+  background-size: 36px 36px;
+}
+
+.site-header {
+  background: rgba(251, 249, 245, 0.94);
+  border-bottom: 1.5px solid var(--line-strong);
+}
+
+[data-theme="dark"] .site-header {
+  background: rgba(11, 11, 11, 0.94);
+}
+
+/* Lab Editorial-Tech Accent Overrides */
+.eyebrow::before {
+  background: #1E3A8A;
+}
+
+[data-theme="dark"] .eyebrow::before {
+  background: #93C5FD;
+}
+
+.gradient-text {
+  color: #1E3A8A;
+}
+
+[data-theme="dark"] .gradient-text {
+  color: #93C5FD;
+}
+
+.btn-primary {
+  background: #1E3A8A;
+  color: #FBF9F5;
+  border: 1.5px solid #0B0B0B;
+  box-shadow: 3px 3px 0 #0B0B0B;
+}
+
+.btn-primary:hover {
+  background: #1D4ED8;
+  color: #FFFFFF;
+  box-shadow: 4px 4px 0 #0B0B0B;
+}
+
+[data-theme="dark"] .btn-primary {
+  border-color: #FBF9F5;
+  box-shadow: 3px 3px 0 #FBF9F5;
+}
+
+.zt-scroll-progress {
+  background: #1E3A8A;
+}
+
+[data-theme="dark"] .zt-scroll-progress {
+  background: #93C5FD;
+}
+
+/* Lab Cards — Sharp Packaged Product House Borders */
+.lab-product-card,
+.card {
+  background: var(--panel) !important;
+  border: 1.5px solid var(--line-strong) !important;
+  border-radius: 8px !important;
+  box-shadow: 4px 4px 0 #0B0B0B !important;
+}
+
+[data-theme="dark"] .lab-product-card,
+[data-theme="dark"] .card {
+  box-shadow: 4px 4px 0 #1E3A8A !important;
+}
+
+.lab-tag {
+  display: inline-block;
+  font-family: var(--font-mono);
+  font-size: 0.72rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  padding: 4px 10px;
+  background: var(--ink-2);
+  color: #1E3A8A;
+  border: 1px solid var(--line-strong);
+  border-radius: 4px;
+  margin-bottom: 14px;
+}
+
+[data-theme="dark"] .lab-tag {
+  color: #93C5FD;
+}
+
+/* Blueprint Indigo Collateral Banner */
+.lab-blueprint-banner {
+  background-color: #1E3A8A;
+  background-image:
+    linear-gradient(to right, rgba(251, 249, 245, 0.09) 1px, transparent 1px),
+    linear-gradient(to bottom, rgba(251, 249, 245, 0.09) 1px, transparent 1px);
+  background-size: 48px 48px;
+  color: #FBF9F5;
+  border: 1.5px solid #0B0B0B;
+  border-radius: 8px;
+  padding: clamp(28px, 4vw, 44px);
+  margin-top: 28px;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 20px;
+  box-shadow: 5px 5px 0 #0B0B0B;
+}
+
+.lab-blueprint-banner h2 {
+  color: #FBF9F5;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+  line-height: 1.12;
+  letter-spacing: -0.02em;
+  text-transform: uppercase;
+  margin: 0;
+  max-width: 24ch;
+}
+
+.lab-blueprint-mark {
+  font-family: var(--font-mono);
+  font-size: 0.85rem;
+  font-weight: 600;
+  letter-spacing: 0.1em;
+  color: #FBF9F5;
+  opacity: 0.92;
+}
+
+.lab-stamp-lockup {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  margin-bottom: 18px;
+}
+
+.lab-stamp-lockup span {
+  font-family: var(--font-mono);
+  font-size: 0.78rem;
+  letter-spacing: 0.1em;
+  color: var(--muted);
+}
+
+.pill .dot {
+  background: #1E3A8A !important;
+}
+
+[data-theme="dark"] .pill .dot {
+  background: #93C5FD !important;
+}
