@@ -1,0 +1,11 @@
+{
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "zidditechies-com",
+  "account_id": "02eef7807e332f44e99860eec66eae7a",
+  "main": "worker.js",
+  "compatibility_date": "2024-12-30",
+  "assets": {
+    "directory": ".cloudflare-dist",
+    "binding": "ASSETS"
+  }
+}
