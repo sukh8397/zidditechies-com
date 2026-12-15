@@ -1,0 +1,122 @@
+/* Ziddi Techies .COM — Direction 01 rebrand
+   Shared visual language with zidditechies.in: open workbench, cream paper,
+   coffee ink, signal amber and tactile borders/shadows. */
+:root {
+  --ink: #fbfbfb;
+  --ink-2: #f3f4f6;
+  --panel: #ffffff;
+  --panel-2: #f3f4f6;
+  --line: #d1d5db;
+  --line-strong: #2a2c2e;
+  --text: #2a2c2e;
+  --muted: #52565b;
+  --dim: #6b7280;
+  --violet: #2a2c2e;
+  --violet-2: #d97706;
+  --cyan: #b45309;
+  --grad: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+  --grad-soft: linear-gradient(135deg, #fef3c7, #f3f4f6);
+  --shadow: 5px 5px 0 #2a2c2e;
+  --shadow-soft: 3px 3px 0 #2a2c2e;
+}
+
+body {
+  background-color: #fbfbfb;
+  color: #2a2c2e;
+  background-image: radial-gradient(#dcd1bf 0.8px, transparent 0.8px);
+  background-size: 24px 24px;
+}
+body::before {
+  background: linear-gradient(135deg, rgba(245,158,11,.07), transparent 35%),
+              radial-gradient(600px 420px at 90% 0%, rgba(253,230,138,.3), transparent 65%);
+}
+h1,h2,h3,h4 { color: #2a2c2e; }
+a { color: inherit; }
+:focus-visible { outline-color: #f59e0b; }
+::selection { background: #fef3c7; color: #2a2c2e; }
+.topline { background: #f3f4f6; border-color: #d1d5db; color: #52565b; }
+.topline strong, .topline a { color: #2a2c2e; }
+.site-header { background: rgba(251,251,251,.94); border-color: #2a2c2e; }
+.brand-name b { color: #2a2c2e; }
+.brand-name small { color: #6b7280; }
+.nav a { color: #52565b; }
+.nav a:hover, .nav a[aria-current="page"] { color: #2a2c2e; }
+.nav a[aria-current="page"]::after { background: #f59e0b; height: 3px; }
+.nav-toggle { background: #fff; border-color: #2a2c2e; color: #2a2c2e; box-shadow: 2px 2px 0 #2a2c2e; }
+.btn { border-radius: 10px; border-width: 2px; border-color: #2a2c2e; }
+.btn-primary { background: #f59e0b; color: #2a2c2e; box-shadow: 3px 3px 0 #2a2c2e; }
+.btn-primary:hover { background: #d97706; box-shadow: 5px 5px 0 #2a2c2e; }
+.btn-ghost { background: #fff; color: #2a2c2e; border-color: #2a2c2e; box-shadow: 2px 2px 0 #2a2c2e; }
+.btn-ghost:hover { background: #fef3c7; border-color: #2a2c2e; }
+.eyebrow { color: #b45309; }
+.eyebrow::before { background: #f59e0b; }
+.lede, .muted { color: #52565b; }
+.gradient-text { background: none; color: #d97706; }
+.pill { background: #f3f4f6; color: #2a2c2e; border-color: #2a2c2e; border-radius: 8px; }
+.dot { background: #f59e0b; }
+.card, .pillar, .compare-col, .feature-list li { background: #fff; border-color: #d1d5db; box-shadow: 2px 2px 0 rgba(42,44,46,.16); }
+.card:hover, .pillar:hover { border-color: #2a2c2e; box-shadow: 4px 4px 0 #f59e0b; }
+.hero { background: transparent; }
+.hero-visual::before { background: radial-gradient(circle, rgba(245,158,11,.18), transparent 65%); }
+.sys-card { background: #fff; border: 2px solid #2a2c2e; box-shadow: 7px 7px 0 #f59e0b; }
+.sys-row { background: #f3f4f6; border-color: #d1d5db; }
+.sys-row b, .sys-top b { color: #2a2c2e; }
+.sys-row small, .sys-foot, .sys-tag { color: #6b7280; }
+.sys-ico { background: #fef3c7; color: #2a2c2e; }
+.float-chip { background: #2a2c2e; border-color: #2a2c2e; color: #fff; box-shadow: 4px 4px 0 #f59e0b; }
+.division-band { background: #f3f4f6; border-color: #d1d5db; }
+.division-card.active { background: #fff; border-color: #2a2c2e; }
+.division-card .tag, .service-block .service-id { color: #b45309; }
+.division-card .domain { color: #b45309; }
+.division-card p, .pillar > p, .service-block p { color: #52565b; }
+.text-link { color: #2a2c2e; border-color: #f59e0b; }
+.text-link:hover { color: #b45309; }
+.compare-col.good { background: #fffbeb; border-color: #f59e0b; }
+.compare-col li { color: #52565b; }
+.section-dark { background: #2a2c2e; }
+.section-dark h2, .section-dark h3, .section-dark .eyebrow { color: #fff; }
+.section-dark .lede, .section-dark p { color: #d1d5db; }
+.cta-band { background: #2a2c2e; border-color: #2a2c2e; box-shadow: 7px 7px 0 #f59e0b; }
+.cta-band h2, .cta-band p { color: #fff; }
+.site-footer { background: #2a2c2e; color: #fff; border-color: #2a2c2e; }
+.site-footer .brand-name b, .site-footer h4 { color: #fff; }
+.site-footer p, .site-footer li, .site-footer .footer-bottom { color: #d1d5db; }
+.portfolio-header { border-color: #d1d5db; }
+.portfolio-header h1 { color: #2a2c2e; }
+.portfolio-header .lede { color: #52565b; }
+.stat-card { background: #fff; border-color: #2a2c2e; box-shadow: 3px 3px 0 #f59e0b; }
+.stat-card strong { background: none; color: #d97706; -webkit-text-fill-color: initial; }
+.stat-card span { color: #52565b; }
+.portfolio-toolbar { border-color: #d1d5db; }
+.filter-btn { background: #fff; border-color: #2a2c2e; color: #2a2c2e; }
+.filter-btn.is-active { background: #f59e0b; color: #2a2c2e !important; box-shadow: 2px 2px 0 #2a2c2e; }
+.client-card { background: #fff; border-color: #d1d5db; box-shadow: 3px 3px 0 rgba(42,44,46,.2); }
+.client-card:hover { border-color: #2a2c2e; box-shadow: 5px 5px 0 #f59e0b; }
+.client-card-title-row h3, .client-card-desc, .highlight-line b { color: #2a2c2e; }
+.client-card-desc, .highlight-line, .small.muted { color: #52565b; }
+.scope-pill { background: #fef3c7; border-color: #d1d5db; color: #92400e; }
+.client-highlights-box { background: #f3f4f6; border-color: #d1d5db; }
+.client-url { color: #b45309 !important; }
+.client-card-footer { border-color: #d1d5db; }
+.device-mockup-3d { background: #f3f4f6; border-color: #d1d5db; box-shadow: 4px 4px 0 rgba(42,44,46,.2); }
+.device-browser-bar { background: #2a2c2e; }
+.floating-feature-tag, .f-badge { background: #2a2c2e; color: #fef3c7; border-color: #2a2c2e; }
+.mobile-capability-banner .capability-banner { border-color: #2a2c2e; background: #fff; box-shadow: 6px 6px 0 #f59e0b; }
+.mobile-capability-banner .capability-banner p { color: #52565b; }
+.capability-banner-art { background: #fef3c7; }
+.banner-label { color: #b45309; }
+.mobile-story-visual { background: #fef3c7; border-color: #2a2c2e; }
+.story-list > div { border-color: #d1d5db; }
+.story-list b { color: #b45309; }
+.evidence-note { background: #fffbeb; color: #52565b; }
+.evidence-note strong { color: #92400e; }
+.before-after-proof { background: #f3f4f6; border-color: #d1d5db; }
+.process-timeline { border-color: #2a2c2e; background: #2a2c2e; }
+.process-timeline > div { background: #fff; }
+.process-timeline b { color: #b45309; }
+.process-timeline h3 { color: #2a2c2e; }
+.process-timeline p { color: #52565b; }
+@media (max-width: 820px) {
+  .nav { background: #fbfbfb; border-color: #2a2c2e; }
+  .nav a { color: #2a2c2e; }
+}
