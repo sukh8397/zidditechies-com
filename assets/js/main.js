@@ -43,6 +43,65 @@
     }).catch(function () { /* clipboard blocked: mailto link still works */ });
   });
 
+  // Conversion & CTA click events (never submits forms, only observes link/button clicks)
+  document.addEventListener('click', function (e) {
+    if (typeof window.gtag !== 'function') return;
+    var t = e.target && e.target.closest ? e.target.closest('a, button') : null;
+    if (!t) return;
+
+    var pagePath = location.pathname + location.search;
+    var label = (t.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 100);
+
+    if (t.hasAttribute('data-copy')) {
+      window.gtag('event', 'contact_click', {
+        method: 'email_copy',
+        destination: t.getAttribute('data-copy') || '',
+        page_path: pagePath
+      });
+      return;
+    }
+
+    if (t.tagName !== 'A') return;
+    var href = t.getAttribute('href') || '';
+    if (!href || href.charAt(0) === '#') return;
+
+    if (href.indexOf('mailto:') === 0) {
+      window.gtag('event', 'contact_click', {
+        method: 'email',
+        destination: href.slice(7).split('?')[0],
+        page_path: pagePath
+      });
+      return;
+    }
+
+    if (href.indexOf('tel:') === 0) {
+      window.gtag('event', 'contact_click', {
+        method: 'phone',
+        destination: href.slice(4),
+        page_path: pagePath
+      });
+      return;
+    }
+
+    if (href.indexOf('wa.me/') !== -1 || href.indexOf('api.whatsapp.com') !== -1) {
+      window.gtag('event', 'whatsapp_click', {
+        link_text: label,
+        destination: href,
+        page_path: pagePath
+      });
+      return;
+    }
+
+    // Primary CTA buttons only (nav links and WhatsApp links are not counted here)
+    if (t.classList.contains('btn-primary')) {
+      window.gtag('event', 'cta_click', {
+        link_text: label,
+        destination: href,
+        page_path: pagePath
+      });
+    }
+  });
+
   // Scroll reveal (only where supported, and never for reduced-motion users)
   var items = document.querySelectorAll('.reveal');
   if (items.length && 'IntersectionObserver' in window &&
