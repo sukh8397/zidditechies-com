@@ -1,5 +1,6 @@
 import { cp, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { createHash } from "node:crypto";
 import { fileURLToPath } from "node:url";
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
@@ -28,6 +29,24 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 
 const withheld = path.join(output, "case-studies", "ziddi-ladki.html");
 await rm(withheld, { force: true });
+
+// Give the theme stylesheet a content-derived URL so stale browser caches cannot mask updates.
+const themeSource = await readFile(path.join(output, "assets/css/ziddi-rebrand.css"));
+const themeHash = createHash("sha256").update(themeSource).digest("hex").slice(0, 12);
+const themeAsset = "/assets/css/ziddi-rebrand." + themeHash + ".css";
+await writeFile(path.join(output, themeAsset.slice(1)), themeSource);
+async function versionThemeLinks(directory) {
+  for (const item of await readdir(directory, { withFileTypes: true })) {
+    const file = path.join(directory, item.name);
+    if (item.isDirectory()) await versionThemeLinks(file);
+    else if (item.isFile() && item.name.endsWith(".html")) {
+      const original = await readFile(file, "utf8");
+      const updated = original.replaceAll('href="/assets/css/ziddi-rebrand.css"', 'href="' + themeAsset + '"');
+      if (updated !== original) await writeFile(file, updated, "utf8");
+    }
+  }
+}
+await versionThemeLinks(output);
 
 const toml = await readFile(path.join(root, "netlify.toml"), "utf8");
 
