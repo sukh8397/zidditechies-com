@@ -80,4 +80,4 @@ for (const block of blocks("headers")) {
 }
 
 await writeFile(path.join(output, "_headers"), headers.join("\n"), "utf8");
-console.log("Prepared Cloudflare static assets and generated redirect/header rules.");
+console.log("Prepared Cloudflare assets, redirects, and headers from repository sources.");
