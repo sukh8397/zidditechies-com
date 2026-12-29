@@ -131,3 +131,7 @@
   to = "/case-studies/remembrance-design-studio.html"
   status = 301
 
+[[redirects]]
+  from = "/ai-lab"
+  to = "/ai-lab.html"
+  status = 301
