@@ -53,6 +53,8 @@ const mainStyle = await versionAsset("assets/css/styles.css");
 const mainScript = await versionAsset("assets/js/main.js");
 // Apply the saved theme before styles paint, only on pages with the rocker.
 const themeBootstrap = '<script>(function(){var t="light";try{if(localStorage.getItem("zt-workbench-theme")==="dark")t="dark"}catch(e){}document.documentElement.setAttribute("data-theme",t)})();</script>';
+// Keep the existing synchronous GA event queue; load the external library off the critical path.
+const analyticsBootstrap = '<script>(function(){var loaded=false;function load(){if(loaded)return;loaded=true;window.removeEventListener("pointerdown",load);window.removeEventListener("keydown",load);var s=document.createElement("script");s.async=true;s.src="https://www.googletagmanager.com/gtag/js?id=G-LB5JZDK4VD";document.head.appendChild(s)}function schedule(){if("requestIdleCallback" in window){window.requestIdleCallback(load,{timeout:1500})}else{window.setTimeout(load,100)}}window.addEventListener("pointerdown",load,{once:true,passive:true});window.addEventListener("keydown",load,{once:true});if(document.readyState==="complete"){schedule()}else{window.addEventListener("load",schedule,{once:true})}})();</script>';
 async function versionThemeLinks(directory) {
   for (const item of await readdir(directory, { withFileTypes: true })) {
     const file = path.join(directory, item.name);
@@ -62,6 +64,7 @@ async function versionThemeLinks(directory) {
       let updated = original.replaceAll('href="/assets/css/ziddi-rebrand.css"', 'href="' + themeAsset + '"');
       updated = updated.replace(/href="\/assets\/css\/styles\.css(?:\?[^"]*)?"/g, 'href="' + mainStyle + '"');
       updated = updated.replace(/src="\/assets\/js\/main\.js(?:\?[^"]*)?"/g, 'src="' + mainScript + '"');
+      updated = updated.replace('<script async src="https://www.googletagmanager.com/gtag/js?id=G-LB5JZDK4VD"></script>', analyticsBootstrap);
       if (updated.includes('src="/assets/js/zt-switch.js"')) {
         updated = updated.replaceAll('src="/assets/js/zt-switch.js"', 'src="' + switchAsset + '"');
         updated = updated.replace(/<head>/i, "<head>\n  " + themeBootstrap);
