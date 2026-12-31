@@ -3,7 +3,7 @@ on:
   push:
     branches: [main]
     paths:
-      - '.github/workflows/public-seo-verification.yml'
+      # Workflow-only maintenance is run manually; public content changes trigger tests.
       - 'deploy/build-cloudflare.mjs'
       - 'brand-management-retainer.html'
       - 'ai-automation.html'
@@ -23,7 +23,7 @@ concurrency:
 jobs:
   public-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
         with:
@@ -37,10 +37,11 @@ jobs:
           node deploy/build-cloudflare.mjs
           expected=$(node -p "require('./.cloudflare-dist/site-version.json').contentHash")
           # Wait for the independently hosted Cloudflare release before testing it.
-          for attempt in $(seq 1 12); do
-            if EXPECTED="$expected" node --input-type=module -e 'try{const r=await fetch("https://zidditechies.com/site-version.json",{cache:"no-store",signal:AbortSignal.timeout(10000)});const v=await r.json();if(!r.ok||v.contentHash!==process.env.EXPECTED)process.exit(1)}catch{process.exit(1)}'; then break; fi
-            echo "Waiting for production release ($attempt/12)"
-            if [ "$attempt" -lt 12 ]; then sleep 15; fi
+          attempts=36
+          for attempt in $(seq 1 "$attempts"); do
+            if EXPECTED="$expected" node --input-type=module -e 'try{const r=await fetch("https://zidditechies.com/site-version.json",{cache:"no-store",headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(10000)});const v=await r.json();console.log(JSON.stringify({httpStatus:r.status,expectedHash:process.env.EXPECTED,liveHash:v.contentHash??null}));if(!r.ok||v.contentHash!==process.env.EXPECTED)process.exit(1)}catch{process.exit(1)}'; then break; fi
+            echo "Waiting for production release ($attempt/$attempts)"
+            if [ "$attempt" -lt "$attempts" ]; then sleep 20; fi
           done
           node deploy/check-live.mjs --expected-hash="$expected" | tee release-check.log
       - name: Audit sitemap and live release copy
