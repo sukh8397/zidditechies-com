@@ -195,3 +195,17 @@ html[data-theme="dark"] a[style*="color:#B45309"] { color: var(--accent-text) !i
 /* Light-mode inline accent labels and dark CTA contact contrast. */
 html[data-theme="light"] :is(.tag,.eyebrow,div)[style*="color:#F59E0B"] { color: #92400e !important; }
 html[data-theme] .cta-band a[href^="mailto:"] { color: #fbbf24 !important; }
+
+/* Separate the accessible home link and mechanical theme control. */
+.zt-brand-controls { display:inline-flex; align-items:center; gap:11px; flex-shrink:0; }
+.zt-brand-controls .brand { gap:0; }
+.zt-brand-controls .zt-switch-btn:focus-visible { outline:2px solid #92400e; outline-offset:4px; }
+html[data-theme="dark"] .zt-brand-controls .zt-switch-btn:focus-visible { outline-color:#fbbf24; }
+/* Retain amber surfaces while making small text and icons readable. */
+html[data-theme="light"] :is(.pillar-num) { color:#92400e; }
+html[data-theme="light"] .pillar-num[style*="color:#cbb6ff"] { color:#92400e !important; }
+html[data-theme="dark"] .pillar-num[style*="color:#cbb6ff"] { color:#fbbf24 !important; }
+.sys-row[data-module-on="false"] { opacity:1; border-style:dashed; }
+@media (prefers-reduced-motion:reduce) {
+  .zt-switch-btn,.zt-rocker-group,.zt-switch-housing { transition:none; }
+}

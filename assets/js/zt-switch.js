@@ -129,7 +129,7 @@
       var nextOn = btn.getAttribute('aria-checked') !== 'true';
       btn.setAttribute('aria-checked', String(nextOn));
       playMechanicalSnap(nextOn);
-      if (navigator.vibrate) navigator.vibrate(12);
+      try { if (navigator.vibrate) navigator.vibrate(12); } catch (_) {}
       if (onToggle) onToggle(nextOn);
     });
   }
@@ -140,22 +140,48 @@
   }
 
   function initHeaderSwitch() {
-    var saved = 'light';
-    try { saved = localStorage.getItem(STORAGE_KEY) || 'light'; } catch (_) {}
+    var saved = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+    try {
+      var stored = localStorage.getItem(STORAGE_KEY);
+      if (stored === 'light' || stored === 'dark') saved = stored;
+    } catch (_) {}
     applyTheme(saved);
 
     var brandImg = document.querySelector('.site-header .brand-mark');
     if (!brandImg) return;
+    var brand = brandImg.closest('a.brand');
+    if (!brand || !brand.parentNode) return;
 
     var btn = document.createElement('button');
     btn.type = 'button';
     btn.setAttribute('aria-label', 'Toggle Workbench Light / Matte Graphite Dark theme');
     btn.title = 'Click to flip Workbench / Matte Graphite mode';
-    brandImg.parentNode.replaceChild(btn, brandImg);
+
+    // Keep the rocker visually beside the wordmark but outside the home link.
+    var controls = document.createElement('div');
+    controls.className = 'zt-brand-controls';
+    brand.parentNode.insertBefore(controls, brand);
+    controls.appendChild(btn);
+    controls.appendChild(brand);
+    brandImg.remove();
 
     wireSwitchButton(btn, 52, saved === 'light', function (nextOn) {
       applyTheme(nextOn ? 'light' : 'dark');
     });
+
+    function sync() {
+      var current = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'light';
+      try {
+        var stored = localStorage.getItem(STORAGE_KEY);
+        if (stored === 'dark' || stored === 'light') current = stored;
+      } catch (_) {}
+      applyTheme(current);
+      btn.setAttribute('aria-checked', String(current === 'light'));
+    }
+    window.addEventListener('storage', function (event) {
+      if (event.key === STORAGE_KEY || event.key === null) sync();
+    });
+    window.addEventListener('pageshow', sync);
   }
 
   function initInlineSwitches() {
@@ -218,9 +244,11 @@
     onScroll();
   }
 
-  document.addEventListener('DOMContentLoaded', function () {
+  function init() {
     initHeaderSwitch();
     initInlineSwitches();
     initScrollRuler();
-  });
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', init, { once: true });
+  else init();
 })();

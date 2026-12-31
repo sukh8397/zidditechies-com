@@ -35,13 +35,23 @@ const themeSource = await readFile(path.join(output, "assets/css/ziddi-rebrand.c
 const themeHash = createHash("sha256").update(themeSource).digest("hex").slice(0, 12);
 const themeAsset = "/assets/css/ziddi-rebrand." + themeHash + ".css";
 await writeFile(path.join(output, themeAsset.slice(1)), themeSource);
+const switchSource = await readFile(path.join(output, "assets/js/zt-switch.js"));
+const switchHash = createHash("sha256").update(switchSource).digest("hex").slice(0, 12);
+const switchAsset = "/assets/js/zt-switch." + switchHash + ".js";
+await writeFile(path.join(output, switchAsset.slice(1)), switchSource);
+// Apply the saved theme before styles paint, only on pages with the rocker.
+const themeBootstrap = '<script>(function(){var t="light";try{if(localStorage.getItem("zt-workbench-theme")==="dark")t="dark"}catch(e){}document.documentElement.setAttribute("data-theme",t)})();</script>';
 async function versionThemeLinks(directory) {
   for (const item of await readdir(directory, { withFileTypes: true })) {
     const file = path.join(directory, item.name);
     if (item.isDirectory()) await versionThemeLinks(file);
     else if (item.isFile() && item.name.endsWith(".html")) {
       const original = await readFile(file, "utf8");
-      const updated = original.replaceAll('href="/assets/css/ziddi-rebrand.css"', 'href="' + themeAsset + '"');
+      let updated = original.replaceAll('href="/assets/css/ziddi-rebrand.css"', 'href="' + themeAsset + '"');
+      if (updated.includes('src="/assets/js/zt-switch.js"')) {
+        updated = updated.replaceAll('src="/assets/js/zt-switch.js"', 'src="' + switchAsset + '"');
+        updated = updated.replace(/<head>/i, "<head>\n  " + themeBootstrap);
+      }
       if (updated !== original) await writeFile(file, updated, "utf8");
     }
   }
