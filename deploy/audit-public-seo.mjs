@@ -48,8 +48,8 @@ export function extractLinkGraph(html, base) {
   return {links:[...links],anchors:[...anchors]};
 }
 export function buildLinkReport(pages,origin){
-  const known=new Map(pages.map(p=>[p.url,p]));
-  const incoming=new Map(pages.map(p=>[p.url,new Set()]));
+  const known=new Map(pages.map(p=>[new URL(p.url).href,p]));
+  const incoming=new Map([...known.keys()].map(url=>[url,new Set()]));
   const nonSitemap=new Map(), sisterLinks=new Map(), missingAnchors=new Map();
   let totalLinks=0;
   function add(map,key,source){if(!map.has(key))map.set(key,new Set());map.get(key).add(source);}
@@ -59,14 +59,15 @@ export function buildLinkReport(pages,origin){
     totalLinks++;
     if(u.origin!==origin){add(sisterLinks,target,p.url);continue;}
     if(!known.has(target)){add(nonSitemap,target,p.url);continue;}
-    if(p.url!==target)incoming.get(target).add(p.url);
+    const source=new URL(p.url).href;
+    if(source!==target)incoming.get(target).add(source);
     const dest=known.get(target);
     if(fragment&&dest.status===200&&Array.isArray(dest.anchors)){
       let id=fragment.slice(1);try{id=decodeURIComponent(id);}catch{}
       if(id&&!dest.anchors.includes(id))add(missingAnchors,href,p.url);
     }
   }
-  return {totalLinks,orphanSitemapPages:[...incoming].filter(([url,sources])=>url!==origin+'/'&&!sources.size).map(([url])=>url),incomingSitemapLinks:list(incoming),nonSitemapTargets:list(nonSitemap),sisterDomainTargets:list(sisterLinks),missingHtmlFragmentTargets:list(missingAnchors),note:'A sitemap gap or missing initial HTML fragment is a review candidate, not automatically a broken link. No unsitemapped or authenticated routes were fetched.'};
+  return {totalLinks,orphanSitemapPages:[...incoming].filter(([url,sources])=>url!==new URL(origin).href&&!sources.size).map(([url])=>url),incomingSitemapLinks:list(incoming),nonSitemapTargets:list(nonSitemap),sisterDomainTargets:list(sisterLinks),missingHtmlFragmentTargets:list(missingAnchors),note:'A sitemap gap or missing initial HTML fragment is a review candidate, not automatically a broken link. No unsitemapped or authenticated routes were fetched.'};
 }
 
 // The former company number is checked in both compact and formatted forms.
@@ -74,6 +75,23 @@ const retiredContactDigits = ['98884', '58818'].join('');
 const retiredContactPattern = new RegExp([...retiredContactDigits].join('[\\s().-]*'));
 export function containsRetiredContact(html) {
   return retiredContactPattern.test(html.replace(/&nbsp;|&#160;|&#xA0;/gi,' '));
+}
+// Verify actual contact actions, not an incidental number in embedded state.
+export function containsCurrentContactLink(html) {
+  const markup=html.replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<!--[\s\S]*?-->/g,' ');
+  return tags(markup,'a').some(({href})=>{
+    if(!href)return false;
+    if(/^tel:/i.test(href))return href.slice(4).replace(/[\s().+-]/g,'')==='918567875871';
+    try{const u=new URL(href);return u.protocol==='https:'&&u.hostname==='wa.me'&&u.pathname==='/918567875871';}catch{return false;}
+  });
+}
+// Review links between the two domains' public sitemaps without probing gated pages.
+export function compareSisterSitemap(linkGraph, sisterUrls) {
+  const published=new Set(sisterUrls.map(url=>new URL(url).href));
+  const targets=linkGraph.sisterDomainTargets;
+  return {publishedTargets:targets.filter(x=>published.has(new URL(x.target).href)).length,
+    reviewTargets:targets.filter(x=>!published.has(new URL(x.target).href)),
+    note:'Targets absent from a sitemap may be intentional sign-in, noindex or other public utility pages. This does not test their HTTP status.'};
 }
 export function parseHtml(html, url, headers = '') {
   const meta = tags(html, 'meta');
@@ -101,21 +119,26 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
   const [robots, sitemap] = await Promise.all([get(origin+'/robots.txt'),get(origin+'/sitemap.xml')]);
   const robotText = await robots.text();
   if(!sitemap.ok) throw Error('Sitemap HTTP '+sitemap.status);
-  const urls = [...new Set(sitemapUrls(await sitemap.text()))].filter(u=>{try{return new URL(u).origin === origin;}catch{return false;}});
+  const urls = [...new Set(sitemapUrls(await sitemap.text()).flatMap(u=>{try{const url=new URL(u);return url.origin===origin?[url.href]:[];}catch{return [];}}))];
   if (!urls.length) throw Error('No same-origin sitemap URLs found; sitemap index or empty sitemap needs review');
   const pages=await pool(urls,4,async url=>{try{
     const r=await get(url);
     const html=await r.text();
     const page={url, status:r.status, finalUrl:r.url, ...parseHtml(html,r.url,r.headers.get('x-robots-tag')??''), ...extractLinkGraph(html,r.url)};
     if(verifyRelease)page.missingReleaseMarkers=missingReleaseMarkers(html,releaseMarkers[origin]?.[new URL(url).pathname]??[]);
-    page.issues = [containsRetiredContact(html)&&'Discontinued contact number',!r.ok&&'HTTP error',!sameUrl(url,r.url)&&'Redirect',!page.title&&'Missing title',!page.description&&'Missing description',page.h1.length!==1&&'H1 count',page.h1.some(x=>!x)&&'Empty H1',page.canonicalCount!==1&&'Canonical count',!sameUrl(url,page.canonical)&&'Canonical mismatch',page.noindex&&'Noindex',page.missingReleaseMarkers?.length&&'Expected release copy missing'].filter(Boolean);
+    const requiresContact=['/','/contact','/contact.html'].includes(new URL(url).pathname);
+    page.issues = [containsRetiredContact(html)&&'Discontinued contact number',requiresContact&&!containsCurrentContactLink(html)&&'Missing official contact link',!r.ok&&'HTTP error',!sameUrl(url,r.url)&&'Redirect',!page.title&&'Missing title',!page.description&&'Missing description',page.h1.length!==1&&'H1 count',page.h1.some(x=>!x)&&'Empty H1',page.canonicalCount!==1&&'Canonical count',!sameUrl(url,page.canonical)&&'Canonical mismatch',page.noindex&&'Noindex',page.missingReleaseMarkers?.length&&'Expected release copy missing'].filter(Boolean);
     return page;
   }catch(e){return {url,issues:['Fetch error'],error:e.name};}});
   const groups=new Map(), descriptions=new Map();
   for(const p of pages) if(p.title){const title=p.title.toLowerCase();groups.set(title,[...(groups.get(title)??[]),p.url]);}
   for(const p of pages)if(p.description){const desc=p.description.toLowerCase().trim();descriptions.set(desc,[...(descriptions.get(desc)??[]),p.url]);}
   const missingReleaseUrls=verifyRelease?Object.keys(releaseMarkers[origin]??{}).map(path=>origin+path).filter(url=>!urls.some(u=>sameUrl(u,url))):[];
-  return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,linkGraph:buildLinkReport(pages,origin),pages:pages.map(({links,anchors,...page})=>page)};
+  const linkGraph=buildLinkReport(pages,origin);
+  const sisterOrigin=domains.find(d=>d!==origin);
+  let sisterSitemapReview;
+  try{const response=await get(sisterOrigin+'/sitemap.xml');if(!response.ok)throw Error('Sister sitemap HTTP '+response.status);const siblingUrls=sitemapUrls(await response.text()).filter(u=>{try{return new URL(u).origin===sisterOrigin;}catch{return false;}});if(!siblingUrls.length)throw Error('No sister sitemap URLs');sisterSitemapReview=compareSisterSitemap(linkGraph,siblingUrls);}catch(e){sisterSitemapReview={error:e.message};}
+  return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,linkGraph,sisterSitemapReview,pages:pages.map(({links,anchors,...page})=>page)};
 }
 export function parsePageSpeed(data) {
   const l=data.lighthouseResult;

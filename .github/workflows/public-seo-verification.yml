@@ -6,6 +6,7 @@ on:
       # Workflow-only maintenance is run manually; public content changes trigger tests.
       - 'deploy/build-cloudflare.mjs'
       - 'deploy/audit-public-seo.mjs'
+      - 'deploy/audit-public-seo.test.mjs'
       - 'brand-management-retainer.html'
       - 'ai-automation.html'
       - 'app-development.html'
@@ -32,6 +33,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: '22'
+      - name: Unit test public audit
+        run: node --test deploy/audit-public-seo.test.mjs
       - name: Check exact production release
         shell: bash
         run: |
