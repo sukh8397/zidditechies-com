@@ -69,6 +69,12 @@ export function buildLinkReport(pages,origin){
   return {totalLinks,orphanSitemapPages:[...incoming].filter(([url,sources])=>url!==origin+'/'&&!sources.size).map(([url])=>url),incomingSitemapLinks:list(incoming),nonSitemapTargets:list(nonSitemap),sisterDomainTargets:list(sisterLinks),missingHtmlFragmentTargets:list(missingAnchors),note:'A sitemap gap or missing initial HTML fragment is a review candidate, not automatically a broken link. No unsitemapped or authenticated routes were fetched.'};
 }
 
+// The former company number is checked in both compact and formatted forms.
+const retiredContactDigits = ['98884', '58818'].join('');
+const retiredContactPattern = new RegExp([...retiredContactDigits].join('[\\s().-]*'));
+export function containsRetiredContact(html) {
+  return retiredContactPattern.test(html.replace(/&nbsp;|&#160;|&#xA0;/gi,' '));
+}
 export function parseHtml(html, url, headers = '') {
   const meta = tags(html, 'meta');
   const canon = tags(html, 'link').filter(x => x.rel?.toLowerCase().split(/\s+/).includes('canonical'));
@@ -102,7 +108,7 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
     const html=await r.text();
     const page={url, status:r.status, finalUrl:r.url, ...parseHtml(html,r.url,r.headers.get('x-robots-tag')??''), ...extractLinkGraph(html,r.url)};
     if(verifyRelease)page.missingReleaseMarkers=missingReleaseMarkers(html,releaseMarkers[origin]?.[new URL(url).pathname]??[]);
-    page.issues = [!r.ok&&'HTTP error',!sameUrl(url,r.url)&&'Redirect',!page.title&&'Missing title',!page.description&&'Missing description',page.h1.length!==1&&'H1 count',page.h1.some(x=>!x)&&'Empty H1',page.canonicalCount!==1&&'Canonical count',!sameUrl(url,page.canonical)&&'Canonical mismatch',page.noindex&&'Noindex',page.missingReleaseMarkers?.length&&'Expected release copy missing'].filter(Boolean);
+    page.issues = [containsRetiredContact(html)&&'Discontinued contact number',!r.ok&&'HTTP error',!sameUrl(url,r.url)&&'Redirect',!page.title&&'Missing title',!page.description&&'Missing description',page.h1.length!==1&&'H1 count',page.h1.some(x=>!x)&&'Empty H1',page.canonicalCount!==1&&'Canonical count',!sameUrl(url,page.canonical)&&'Canonical mismatch',page.noindex&&'Noindex',page.missingReleaseMarkers?.length&&'Expected release copy missing'].filter(Boolean);
     return page;
   }catch(e){return {url,issues:['Fetch error'],error:e.name};}});
   const groups=new Map(), descriptions=new Map();

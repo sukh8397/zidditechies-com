@@ -24,8 +24,7 @@ No build step, no dependencies, no framework. Plain HTML/CSS/JS.
 ## Contact details used on the site
 
 - Email: **support@zidditechies.com** (IONOS business mailbox)
-- WhatsApp / new business: **+91 85678 75871**
-- Client operations: **+91 98884 58818**
+- All enquiries and client operations (call or WhatsApp): **+91 85678 75871**
 - Sister division: **https://zidditechies.in**
 
 ## Current deployment

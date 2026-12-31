@@ -43,7 +43,7 @@ test("tool-exit-capture POST is forwarded under its own form name", async () => 
   await withStubbedFetch(async (calls) => {
     const res = await post("/tool-exit-capture.html", {
       email: "founder@example.com",
-      whatsapp: "+919888458818",
+      whatsapp: "+918567875871",
       tool: "shopify-seo-audit",
       "form-name": "tool-exit-capture",
     });
