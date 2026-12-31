@@ -5,6 +5,7 @@ on:
     paths:
       # Workflow-only maintenance is run manually; public content changes trigger tests.
       - 'deploy/build-cloudflare.mjs'
+      - 'deploy/audit-public-seo.mjs'
       - 'brand-management-retainer.html'
       - 'ai-automation.html'
       - 'app-development.html'
@@ -52,7 +53,7 @@ jobs:
           node deploy/audit-public-seo.mjs --domain=zidditechies.com --verify-release > public-seo-report.json
           result=$?
           set -e
-          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync("public-seo-report.json","utf8")); console.log(JSON.stringify({generatedAt:r.generatedAt,crawl:r.crawl.map(({pages,...site})=>({...site,failed:pages?.filter(p=>p.issues.length).map(({url,issues,missingReleaseMarkers})=>({url,issues,missingReleaseMarkers}))})),pageSpeed:r.pageSpeed},null,2));'
+          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync("public-seo-report.json","utf8")); console.log(JSON.stringify({generatedAt:r.generatedAt,crawl:r.crawl.map(({pages,linkGraph,...site})=>({...site,linkGraph:linkGraph?{totalLinks:linkGraph.totalLinks,orphanSitemapPages:linkGraph.orphanSitemapPages,nonSitemapTargetCount:linkGraph.nonSitemapTargets.length,sisterDomainTargetCount:linkGraph.sisterDomainTargets.length,missingHtmlFragmentTargets:linkGraph.missingHtmlFragmentTargets.slice(0,15)}:null,failed:pages?.filter(p=>p.issues.length).map(({url,issues,missingReleaseMarkers})=>({url,issues,missingReleaseMarkers}))})),pageSpeed:r.pageSpeed},null,2));'
           exit "$result"
       - name: Lighthouse mobile and desktop lab tests
         if: always()
