@@ -26,6 +26,49 @@ export function missingReleaseMarkers(html, expected = []) {
 const clean = s => s.replace(/<[^>]*>/g, '').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
 const attrs = tag => Object.fromEntries(Array.from(tag.matchAll(/([\w:-]+)\s*=\s*(?:"([^"]*)"|'([^']*)'|([^\s>]+))/g), m => [m[1].toLowerCase(), m[2] ?? m[3] ?? m[4]]));
 const tags = (html, tag) => [...html.matchAll(new RegExp('<' + tag + '\\b[^>]*>', 'gi'))].map(m => attrs(m[0]));
+
+// Use only actual anchors in rendered HTML. Script state is excluded; no login,
+// API, checkout or other unsitemapped endpoints are requested by this check.
+export function extractLinkGraph(html, base) {
+  const markup=html.replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi,' ').replace(/<!--[\s\S]*?-->/g,' ');
+  const anchors=new Set([...markup.matchAll(/<[a-z][\w:-]*\b[^>]*>/gi)].flatMap(m=>{
+    const a=attrs(m[0]);return [a.id,a.name].filter(Boolean);
+  }));
+  const links=new Set();
+  for(const a of tags(markup,'a')){
+    if(!a.href)continue;
+    try{
+      const u=new URL(a.href.replace(/&amp;/g,'&').trim(),base);
+      if(domains.includes(u.origin)&&!u.username&&!u.password&&['http:','https:'].includes(u.protocol)){
+        // Query URLs are intentionally not crawled; record only the path and fragment.
+        u.search='';links.add(u.href);
+      }
+    }catch{}
+  }
+  return {links:[...links],anchors:[...anchors]};
+}
+export function buildLinkReport(pages,origin){
+  const known=new Map(pages.map(p=>[p.url,p]));
+  const incoming=new Map(pages.map(p=>[p.url,new Set()]));
+  const nonSitemap=new Map(), sisterLinks=new Map(), missingAnchors=new Map();
+  let totalLinks=0;
+  function add(map,key,source){if(!map.has(key))map.set(key,new Set());map.get(key).add(source);}
+  const list=map=>[...map].map(([target,sources])=>({target,sourceCount:sources.size,sources:[...sources]})).sort((a,b)=>b.sourceCount-a.sourceCount||a.target.localeCompare(b.target));
+  for(const p of pages)for(const href of p.links??[]){
+    const u=new URL(href);const fragment=u.hash;u.hash='';const target=u.href;
+    totalLinks++;
+    if(u.origin!==origin){add(sisterLinks,target,p.url);continue;}
+    if(!known.has(target)){add(nonSitemap,target,p.url);continue;}
+    if(p.url!==target)incoming.get(target).add(p.url);
+    const dest=known.get(target);
+    if(fragment&&dest.status===200&&Array.isArray(dest.anchors)){
+      let id=fragment.slice(1);try{id=decodeURIComponent(id);}catch{}
+      if(id&&!dest.anchors.includes(id))add(missingAnchors,href,p.url);
+    }
+  }
+  return {totalLinks,orphanSitemapPages:[...incoming].filter(([url,sources])=>url!==origin+'/'&&!sources.size).map(([url])=>url),incomingSitemapLinks:list(incoming),nonSitemapTargets:list(nonSitemap),sisterDomainTargets:list(sisterLinks),missingHtmlFragmentTargets:list(missingAnchors),note:'A sitemap gap or missing initial HTML fragment is a review candidate, not automatically a broken link. No unsitemapped or authenticated routes were fetched.'};
+}
+
 export function parseHtml(html, url, headers = '') {
   const meta = tags(html, 'meta');
   const canon = tags(html, 'link').filter(x => x.rel?.toLowerCase().split(/\s+/).includes('canonical'));
@@ -57,7 +100,7 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
   const pages=await pool(urls,4,async url=>{try{
     const r=await get(url);
     const html=await r.text();
-    const page={url, status:r.status, finalUrl:r.url, ...parseHtml(html,r.url,r.headers.get('x-robots-tag')??'')};
+    const page={url, status:r.status, finalUrl:r.url, ...parseHtml(html,r.url,r.headers.get('x-robots-tag')??''), ...extractLinkGraph(html,r.url)};
     if(verifyRelease)page.missingReleaseMarkers=missingReleaseMarkers(html,releaseMarkers[origin]?.[new URL(url).pathname]??[]);
     page.issues = [!r.ok&&'HTTP error',!sameUrl(url,r.url)&&'Redirect',!page.title&&'Missing title',!page.description&&'Missing description',page.h1.length!==1&&'H1 count',page.h1.some(x=>!x)&&'Empty H1',page.canonicalCount!==1&&'Canonical count',!sameUrl(url,page.canonical)&&'Canonical mismatch',page.noindex&&'Noindex',page.missingReleaseMarkers?.length&&'Expected release copy missing'].filter(Boolean);
     return page;
@@ -66,7 +109,7 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
   for(const p of pages) if(p.title){const title=p.title.toLowerCase();groups.set(title,[...(groups.get(title)??[]),p.url]);}
   for(const p of pages)if(p.description){const desc=p.description.toLowerCase().trim();descriptions.set(desc,[...(descriptions.get(desc)??[]),p.url]);}
   const missingReleaseUrls=verifyRelease?Object.keys(releaseMarkers[origin]??{}).map(path=>origin+path).filter(url=>!urls.some(u=>sameUrl(u,url))):[];
-  return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,pages};
+  return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,linkGraph:buildLinkReport(pages,origin),pages:pages.map(({links,anchors,...page})=>page)};
 }
 export function parsePageSpeed(data) {
   const l=data.lighthouseResult;
