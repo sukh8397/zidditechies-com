@@ -1,0 +1,50 @@
+name: Public SEO verification
+on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/public-seo-verification.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: public-seo-verification
+  cancel-in-progress: true
+
+jobs:
+  public-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Check exact production release
+        run: |
+          node deploy/build-cloudflare.mjs
+          expected=$(node -p "require('./.cloudflare-dist/site-version.json').contentHash")
+          node deploy/check-live.mjs --expected-hash="$expected" | tee release-check.log
+      - name: Audit sitemap, live release copy and PageSpeed
+        if: always()
+        shell: bash
+        run: |
+          set +e
+          node deploy/audit-public-seo.mjs --domain=zidditechies.com --verify-release --pagespeed > public-seo-report.json
+          result=$?
+          set -e
+          node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync("public-seo-report.json","utf8")); console.log(JSON.stringify({generatedAt:r.generatedAt,crawl:r.crawl.map(({pages,...site})=>({...site,failed:pages?.filter(p=>p.issues.length).map(({url,issues,missingReleaseMarkers})=>({url,issues,missingReleaseMarkers}))})),pageSpeed:r.pageSpeed},null,2));'
+          exit "$result"
+      - name: Keep public-only audit reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-seo-zidditechies-com
+          path: |
+            public-seo-report.json
+            release-check.log
+          retention-days: 14
