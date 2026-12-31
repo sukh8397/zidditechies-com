@@ -17,7 +17,7 @@ concurrency:
 jobs:
   public-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
         with:
@@ -57,16 +57,34 @@ jobs:
             if [ "$page" = ai ]; then url="https://zidditechies.com/ai-automation.html"; fi
             for profile in mobile desktop; do
               preset=()
-              if [ "$profile" = desktop ]; then preset=(--preset=desktop); fi
-              report="lighthouse-$page-$profile.json"
-              if timeout 120s npx --yes lighthouse@13.9.0 "$url" "${preset[@]}" --only-categories=performance --chrome-flags="--headless --disable-dev-shm-usage" --output=json --output-path="$report" --quiet; then
-                if ! node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(r.runtimeError)throw Error(r.runtimeError.message); const v=id=>r.audits?.[id]?.numericValue??null; console.log(JSON.stringify({test:"Lighthouse lab",url:r.finalDisplayedUrl??r.finalUrl,profile:process.argv[2],performance:r.categories?.performance?.score,lcpMs:v("largest-contentful-paint"),cls:v("cumulative-layout-shift"),tbtMs:v("total-blocking-time"),fcpMs:v("first-contentful-paint")},null,2));' "$report" "$profile"; then failures=1; fi
-              else
-                echo "Lighthouse measurement failed: $page $profile"
-                failures=1
-              fi
+              samples=3
+              if [ "$profile" = desktop ]; then preset=(--preset=desktop); samples=1; fi
+              for sample in $(seq 1 "$samples"); do
+                report="lighthouse-$page-$profile-$sample.json"
+                if timeout 120s npx --yes lighthouse@13.9.0 "$url" "${preset[@]}" --only-categories=performance --chrome-flags="--headless --disable-dev-shm-usage" --output=json --output-path="$report" --quiet; then
+                  if ! node --input-type=module -e 'import fs from "node:fs"; const r=JSON.parse(fs.readFileSync(process.argv[1],"utf8")); if(r.runtimeError)throw Error(r.runtimeError.message); if(typeof r.categories?.performance?.score!=="number")throw Error("Missing performance score");' "$report"; then failures=1; fi
+                else
+                  echo "Lighthouse measurement failed: $page $profile $sample"
+                  failures=1
+                fi
+              done
             done
           done
+          node --input-type=module <<'NODE'
+          import fs from "node:fs";
+          const median = values => { const sorted=[...values].sort((a,b)=>a-b);const n=sorted.length;return n%2?sorted[(n-1)/2]:(sorted[n/2-1]+sorted[n/2])/2; };
+          const records=[];
+          for(const page of ["home","ai"]) for(const profile of ["mobile","desktop"]){
+            const files=fs.readdirSync(".").filter(n=>n.startsWith("lighthouse-"+page+"-"+profile+"-")&&n.endsWith(".json"));
+            const rows=[];
+            for(const file of files){try{const r=JSON.parse(fs.readFileSync(file,"utf8"));if(!r.runtimeError&&typeof r.categories?.performance?.score==="number")rows.push({url:r.finalDisplayedUrl??r.finalUrl,performance:r.categories.performance.score,lcpMs:r.audits["largest-contentful-paint"].numericValue,cls:r.audits["cumulative-layout-shift"].numericValue,tbtMs:r.audits["total-blocking-time"].numericValue})}catch{}}
+            const expected=profile==="mobile"?3:1;
+            if(rows.length!==expected){process.exitCode=1;console.error("Incomplete sample set:",page,profile,rows.length,expected);continue;}
+            records.push({test:"Lighthouse lab",page,profile,url:rows[0].url,sampleCount:rows.length,median:{performance:median(rows.map(r=>r.performance)),lcpMs:median(rows.map(r=>r.lcpMs)),cls:median(rows.map(r=>r.cls)),tbtMs:median(rows.map(r=>r.tbtMs))},samples:rows});
+          }
+          console.log(JSON.stringify(records,null,2));
+          fs.writeFileSync("lighthouse-summary.json",JSON.stringify(records,null,2));
+          NODE
           exit "$failures"
       - name: Keep public-only audit reports
         if: always()
