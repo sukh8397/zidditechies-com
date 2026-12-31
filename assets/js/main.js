@@ -114,8 +114,9 @@
         }
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
-    items.forEach(function (el) { observer.observe(el); });
-  } else {
-    items.forEach(function (el) { el.classList.add('in'); });
+    // Initially visible content must never wait for animation or JavaScript to render.
+    items.forEach(function (el) {
+      if (el.getBoundingClientRect().top >= window.innerHeight) observer.observe(el);
+    });
   }
 })();

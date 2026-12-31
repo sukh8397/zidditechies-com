@@ -41,6 +41,16 @@ const switchSource = await readFile(path.join(output, "assets/js/zt-switch.js"))
 const switchHash = createHash("sha256").update(switchSource).digest("hex").slice(0, 12);
 const switchAsset = "/assets/js/zt-switch." + switchHash + ".js";
 await writeFile(path.join(output, switchAsset.slice(1)), switchSource);
+async function versionAsset(relative) {
+  const source = await readFile(path.join(output, relative));
+  const hash = createHash("sha256").update(source).digest("hex").slice(0, 12);
+  const extension = path.extname(relative);
+  const filename = relative.slice(0, -extension.length) + "." + hash + extension;
+  await writeFile(path.join(output, filename), source);
+  return "/" + filename;
+}
+const mainStyle = await versionAsset("assets/css/styles.css");
+const mainScript = await versionAsset("assets/js/main.js");
 // Apply the saved theme before styles paint, only on pages with the rocker.
 const themeBootstrap = '<script>(function(){var t="light";try{if(localStorage.getItem("zt-workbench-theme")==="dark")t="dark"}catch(e){}document.documentElement.setAttribute("data-theme",t)})();</script>';
 async function versionThemeLinks(directory) {
@@ -50,6 +60,8 @@ async function versionThemeLinks(directory) {
     else if (item.isFile() && item.name.endsWith(".html")) {
       const original = await readFile(file, "utf8");
       let updated = original.replaceAll('href="/assets/css/ziddi-rebrand.css"', 'href="' + themeAsset + '"');
+      updated = updated.replace(/href="\/assets\/css\/styles\.css(?:\?[^"]*)?"/g, 'href="' + mainStyle + '"');
+      updated = updated.replace(/src="\/assets\/js\/main\.js(?:\?[^"]*)?"/g, 'src="' + mainScript + '"');
       if (updated.includes('src="/assets/js/zt-switch.js"')) {
         updated = updated.replaceAll('src="/assets/js/zt-switch.js"', 'src="' + switchAsset + '"');
         updated = updated.replace(/<head>/i, "<head>\n  " + themeBootstrap);
@@ -148,7 +160,7 @@ for (const block of blocks("headers")) {
 }
 
 // Immutable cache only for files whose names are derived from their content.
-for (const versioned of [themeAsset, switchAsset]) headers.push(versioned, "  Cache-Control: public, max-age=31536000, immutable", "");
+for (const versioned of [themeAsset, switchAsset, mainStyle, mainScript]) headers.push(versioned, "  Cache-Control: public, max-age=31536000, immutable", "");
 headers.push("/site-version.json", "  Cache-Control: no-cache", "  X-Robots-Tag: noindex", "");
 await writeFile(path.join(output, "_headers"), headers.join("\n"), "utf8");
 console.log("Prepared Cloudflare assets, redirects, and headers from repository sources.");
