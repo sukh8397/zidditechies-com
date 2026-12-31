@@ -52,6 +52,11 @@ export default {
       url.hostname = "zidditechies.com";
       moved = true;
     }
+    // Canonicalize direct requests for index files without changing form POST routes.
+    if (request.method === "GET" || request.method === "HEAD") {
+      if (url.pathname === "/index.html") { url.pathname = "/"; moved = true; }
+      if (url.pathname === "/insights/index.html") { url.pathname = "/insights/"; moved = true; }
+    }
     if (moved) {
       return Response.redirect(url.toString(), 301);
     }

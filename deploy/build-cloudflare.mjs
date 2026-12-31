@@ -17,6 +17,8 @@ const excluded = new Set([
   ".github",
   "deploy",
   "node_modules",
+  "wrangler.jsonc",
+  "netlify.toml",
 ]);
 
 for (const entry of await readdir(root, { withFileTypes: true })) {
@@ -87,8 +89,45 @@ for (const block of blocks("redirects")) {
   const from = field(block, "from");
   const to = field(block, "to");
   const status = block.match(/^\s*status\s*=\s*(\d{3})/m)?.[1] ?? "301";
-  if (from && to) redirects.push(from + "  " + to + "  " + status);
+  // Host/scheme redirects are handled in worker.js; Workers static asset rules require a path.
+  if (from.startsWith("/") && to) redirects.push(from + "  " + to + "  " + status);
 }
+
+
+// Check all canonical sitemap entries before Cloudflare upload and derive clean URL aliases.
+const sitemap = await readFile(path.join(output, "sitemap.xml"), "utf8");
+const locations = Array.from(sitemap.matchAll(/<loc>([^<]+)<\/loc>/g), (match) => match[1].trim());
+if (!locations.length || new Set(locations).size !== locations.length) {
+  throw new Error("Empty or duplicate sitemap locations");
+}
+const existingSources = new Set(redirects.filter((line) => !line.startsWith("#")).map((line) => line.split(/\s+/)[0]));
+const siteHash = createHash("sha256");
+for (const location of locations) {
+  const url = new URL(location);
+  if (url.origin !== "https://zidditechies.com" || url.search || url.hash) throw new Error("Unexpected sitemap location: " + location);
+  const pathname = url.pathname;
+  const relative = pathname.endsWith("/") ? pathname.slice(1) + "index.html" : pathname.slice(1);
+  const html = await readFile(path.join(output, relative), "utf8");
+  const canonical = html.match(/<link\s+rel="canonical"\s+href="([^"]+)"\s*\/?\s*>/i)?.[1];
+  if (canonical !== location) throw new Error("Canonical mismatch: " + location + " -> " + canonical);
+  if (/<meta\s+name="robots"[^>]*content="[^"]*noindex/i.test(html)) throw new Error("Noindex URL in sitemap: " + location);
+  siteHash.update(location + "\n" + html);
+  if (pathname.endsWith(".html")) {
+    const alias = pathname.slice(0, -5);
+    for (const source of [alias, alias + "/"]) {
+      if (!existingSources.has(source)) {
+        redirects.push(source + "  " + pathname + "  301");
+        existingSources.add(source);
+      }
+    }
+  }
+}
+// Deterministic proof of the generated public content. No credentials, IDs or runtime configuration.
+await writeFile(path.join(output, "site-version.json"), JSON.stringify({
+  contentHash: siteHash.digest("hex"),
+  sitemapCount: locations.length,
+}, null, 2) + "\n");
+console.log("Validated " + locations.length + " canonical sitemap pages.");
 
 await writeFile(
   path.join(output, "_redirects"),
@@ -108,5 +147,8 @@ for (const block of blocks("headers")) {
   headers.push("");
 }
 
+// Immutable cache only for files whose names are derived from their content.
+for (const versioned of [themeAsset, switchAsset]) headers.push(versioned, "  Cache-Control: public, max-age=31536000, immutable", "");
+headers.push("/site-version.json", "  Cache-Control: no-cache", "  X-Robots-Tag: noindex", "");
 await writeFile(path.join(output, "_headers"), headers.join("\n"), "utf8");
 console.log("Prepared Cloudflare assets, redirects, and headers from repository sources.");
