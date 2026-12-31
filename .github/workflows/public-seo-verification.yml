@@ -5,6 +5,12 @@ on:
     paths:
       - '.github/workflows/public-seo-verification.yml'
       - 'deploy/build-cloudflare.mjs'
+      - 'brand-management-retainer.html'
+      - 'ai-automation.html'
+      - 'app-development.html'
+      - 'index.html'
+      - 'services.html'
+      - 'sitemap.xml'
   workflow_dispatch:
 
 permissions:
@@ -17,7 +23,7 @@ concurrency:
 jobs:
   public-audit:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 35
     steps:
       - uses: actions/checkout@v4
         with:
@@ -52,12 +58,15 @@ jobs:
         shell: bash
         run: |
           failures=0
-          for page in home ai; do
+          for page in home ai brand app; do
             url="https://zidditechies.com/"
             if [ "$page" = ai ]; then url="https://zidditechies.com/ai-automation.html"; fi
+            if [ "$page" = brand ]; then url="https://zidditechies.com/brand-management-retainer.html"; fi
+            if [ "$page" = app ]; then url="https://zidditechies.com/app-development.html"; fi
             for profile in mobile desktop; do
               preset=()
               samples=3
+              if [ "$page" = brand ] || [ "$page" = app ]; then samples=1; fi
               if [ "$profile" = desktop ]; then preset=(--preset=desktop); samples=1; fi
               for sample in $(seq 1 "$samples"); do
                 report="lighthouse-$page-$profile-$sample.json"
@@ -74,11 +83,11 @@ jobs:
           import fs from "node:fs";
           const median = values => { const sorted=[...values].sort((a,b)=>a-b);const n=sorted.length;return n%2?sorted[(n-1)/2]:(sorted[n/2-1]+sorted[n/2])/2; };
           const records=[];
-          for(const page of ["home","ai"]) for(const profile of ["mobile","desktop"]){
+          for(const page of ["home","ai","brand","app"]) for(const profile of ["mobile","desktop"]){
             const files=fs.readdirSync(".").filter(n=>n.startsWith("lighthouse-"+page+"-"+profile+"-")&&n.endsWith(".json"));
             const rows=[];
             for(const file of files){try{const r=JSON.parse(fs.readFileSync(file,"utf8"));if(!r.runtimeError&&typeof r.categories?.performance?.score==="number")rows.push({url:r.finalDisplayedUrl??r.finalUrl,performance:r.categories.performance.score,lcpMs:r.audits["largest-contentful-paint"].numericValue,cls:r.audits["cumulative-layout-shift"].numericValue,tbtMs:r.audits["total-blocking-time"].numericValue})}catch{}}
-            const expected=profile==="mobile"?3:1;
+            const expected=profile==="mobile"&&(page==="home"||page==="ai")?3:1;
             if(rows.length!==expected){process.exitCode=1;console.error("Incomplete sample set:",page,profile,rows.length,expected);continue;}
             records.push({test:"Lighthouse lab",page,profile,url:rows[0].url,sampleCount:rows.length,median:{performance:median(rows.map(r=>r.performance)),lcpMs:median(rows.map(r=>r.lcpMs)),cls:median(rows.map(r=>r.cls)),tbtMs:median(rows.map(r=>r.tbtMs))},samples:rows});
           }
