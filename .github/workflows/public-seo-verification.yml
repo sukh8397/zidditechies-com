@@ -13,6 +13,10 @@ on:
       - 'index.html'
       - 'services.html'
       - 'sitemap.xml'
+      - 'digital-marketing.html'
+      - 'branding-packaging.html'
+      - 'assets/js/main.js'
+      - 'assets/js/zt-switch.js'
   workflow_dispatch:
 
 permissions:

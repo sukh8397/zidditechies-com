@@ -106,17 +106,20 @@
   var items = document.querySelectorAll('.reveal');
   if (items.length && 'IntersectionObserver' in window &&
       !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    var seen = new WeakSet();
     var observer = new IntersectionObserver(function (entries) {
       entries.forEach(function (entry) {
+        var first = !seen.has(entry.target);
+        seen.add(entry.target);
         if (entry.isIntersecting) {
-          entry.target.classList.add('in');
+          // Keep first-screen content static; animate only when scrolling reveals it.
+          if (!first) entry.target.classList.add('in');
           observer.unobserve(entry.target);
         }
       });
     }, { threshold: 0.12, rootMargin: '0px 0px -30px 0px' });
-    // Initially visible content must never wait for animation or JavaScript to render.
-    items.forEach(function (el) {
-      if (el.getBoundingClientRect().top >= window.innerHeight) observer.observe(el);
-    });
+    // Let IntersectionObserver calculate positions instead of forcing a synchronous
+    // geometry scan through the full page during initial mobile rendering.
+    items.forEach(function (el) { observer.observe(el); });
   }
 })();

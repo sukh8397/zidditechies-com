@@ -233,14 +233,25 @@
     bar.setAttribute('aria-hidden', 'true');
     document.body.appendChild(bar);
 
-    var onScroll = function () {
+    var frame = 0;
+    var lastWidth = '';
+    var update = function () {
+      frame = 0;
       var doc = document.documentElement;
       var max = doc.scrollHeight - window.innerHeight;
       var pct = max > 0 ? Math.min(100, Math.max(0, (window.scrollY / max) * 100)) : 0;
-      bar.style.width = pct.toFixed(1) + '%';
+      var width = pct.toFixed(1) + '%';
+      if (width !== lastWidth) {
+        lastWidth = width;
+        bar.style.width = width;
+      }
+    };
+    var onScroll = function () {
+      if (!frame) frame = window.requestAnimationFrame(update);
     };
 
     window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     onScroll();
   }
 
