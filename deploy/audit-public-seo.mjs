@@ -17,6 +17,7 @@ const releaseMarkers = {
     '/app-development.html': ['Client portal project requirements', 'B2B quotation workflow requirements'],
     '/digital-marketing.html': ['B2B lead generation planning brief'],
     '/insights/b2b-lead-generation-brief.html': ['Connect marketing performance to quotations'],
+    '/insights/industrial-product-catalogue-checklist.html': ['Start with a product information inventory', 'Connect product pages to quotation requests'],
     '/manufacturing-branding.html': ['Industrial website, distributor and B2B lead generation requirements'],
   },
 };
