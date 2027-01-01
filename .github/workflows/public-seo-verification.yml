@@ -15,6 +15,9 @@ on:
       - 'sitemap.xml'
       - 'digital-marketing.html'
       - 'branding-packaging.html'
+      - 'manufacturing-branding.html'
+      - 'fmcg-brand-management.html'
+      - 'insights/**'
       - 'assets/js/main.js'
       - 'assets/js/zt-switch.js'
   workflow_dispatch:
