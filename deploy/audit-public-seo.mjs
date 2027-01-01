@@ -14,6 +14,9 @@ const releaseMarkers = {
   'https://zidditechies.com': {
     '/': ['Manufacturing and FMCG brand management'],
     '/fmcg-brand-management.html': ['FMCG brand launch, packaging refresh and ongoing growth', 'Common questions from FMCG brand owners'],
+    '/app-development.html': ['Client portal project requirements', 'B2B quotation workflow requirements'],
+    '/digital-marketing.html': ['B2B lead generation planning brief'],
+    '/insights/b2b-lead-generation-brief.html': ['Connect marketing performance to quotations'],
     '/manufacturing-branding.html': ['Industrial website, distributor and B2B lead generation requirements'],
   },
 };
@@ -161,6 +164,7 @@ async function auditPublicAliases(origin){
     [origin+(com?'/index.html':'/pages/services'),origin+(com?'/':primary)],
     [origin+(com?'/insights/index.html':'/pages/contact'),origin+(com?'/insights/':'/contact')],
   ];
+  if(com)variants.push([origin+'/insights',origin+'/insights/']);
   if(!com)variants.push(
     [origin+'/a/shop/',origin+'/'],
     [origin+'/a/shop/collections/frontpage',origin+'/services'],
