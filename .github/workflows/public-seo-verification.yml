@@ -18,6 +18,11 @@ on:
       - 'manufacturing-branding.html'
       - 'fmcg-brand-management.html'
       - 'insights/**'
+      - 'case-studies/**'
+      - 'work.html'
+      - 'about.html'
+      - 'approach.html'
+      - 'contact.html'
       - 'assets/js/main.js'
       - 'assets/js/zt-switch.js'
   workflow_dispatch:
