@@ -115,12 +115,78 @@ async function pool(items, n, task) {
   await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(cursor<items.length){const i=cursor++;out[i]=await task(items[i]);}})); return out;
 }
 function sameUrl(a,b){try{return new URL(a).href===new URL(b).href;}catch{return false;}}
+
+/** Evaluate Googlebot rules for the ASCII public sitemap paths. */
+export function googlebotRule(robotsText,url){
+  const groups=[];let group=null;
+  for(const raw of robotsText.replace(/^\uFEFF/,'').split(/\r?\n/)){
+    const m=raw.split('#',1)[0].trim().match(/^([^:]+):\s*(.*)$/);
+    if(!m)continue;
+    const key=m[1].trim().toLowerCase(),value=m[2].trim();
+    if(key==='user-agent'){
+      if(!group||group.hasDirective){group={agents:[],rules:[],hasDirective:false};groups.push(group);}
+      if(value)group.agents.push(value.toLowerCase());
+    }else if(group&&(key==='allow'||key==='disallow')){
+      group.hasDirective=true;
+      if(value.startsWith('/'))group.rules.push({kind:key,pattern:value});
+    }
+  }
+  const specific=groups.filter(g=>g.agents.includes('googlebot'));
+  const selected=specific.length?specific:groups.filter(g=>g.agents.includes('*'));
+  const u=new URL(url),path=u.pathname+u.search;
+  const rules=selected.flatMap(g=>g.rules).filter(rule=>{
+    const end=rule.pattern.endsWith('$'),body=end?rule.pattern.slice(0,-1):rule.pattern;
+    const regex=body.split('*').map(s=>s.replace(/[.*+?^$(){}|[\]\\]/g,'\\$&')).join('.*');
+    return new RegExp('^'+regex+(end?'$':'')).test(path);
+  }).sort((a,b)=>b.pattern.length-a.pattern.length||Number(b.kind==='allow')-Number(a.kind==='allow'));
+  const rule=rules[0]??null;
+  return {allowed:!rule||rule.kind==='allow',rule};
+}
+export function classifyAlias({status,finalUrl,canonical,noindex},expected){
+  if([404,410].includes(status))return 'not served';
+  if(status!==200)return 'review HTTP result';
+  if(noindex)return 'noindex variant';
+  if(!sameUrl(canonical,expected))return 'review canonical or redirect';
+  if(sameUrl(finalUrl,expected))return 'redirected to preferred URL';
+  return 'canonical points to preferred URL';
+}
+async function auditPublicAliases(origin){
+  const host=new URL(origin).hostname,com=host.endsWith('.com');
+  const primary=com?'/services.html':'/services';
+  const variants=[
+    ['http://'+host+'/',origin+'/'],
+    ['https://www.'+host+'/',origin+'/'],
+    ['https://www.'+host+primary,origin+primary],
+    [origin+(com?'/services':'/services/'),origin+primary],
+    [origin+(com?'/index.html':'/pages/services'),origin+(com?'/':primary)],
+    [origin+(com?'/insights/index.html':'/pages/contact'),origin+(com?'/insights/':'/contact')],
+  ];
+  if(!com)variants.push(
+    [origin+'/a/shop/',origin+'/'],
+    [origin+'/a/shop/collections/frontpage',origin+'/services'],
+    [origin+'/a/shop/products/store-starter-shopify-store-management-plan',origin+'/pricing'],
+    [origin+'/pages/digital-products',origin+'/resources']
+  );
+  return pool(variants,3,async ([url,expected])=>{
+    try{
+      const first=await fetch(url,{redirect:'manual',signal:AbortSignal.timeout(12000),headers:{'User-Agent':'ZiddiTechies-Public-SEO-Audit/1.0'}});
+      const r=await get(url,15000);
+      const html=r.headers.get('content-type')?.includes('text/html')?await r.text():'';
+      const parsed=parseHtml(html,r.url,r.headers.get('x-robots-tag')??'');
+      const row={url,expected,firstStatus:first.status,firstLocation:first.headers.get('location'),status:r.status,finalUrl:r.url,canonical:parsed.canonical,noindex:parsed.noindex};
+      return {...row,result:classifyAlias(row,expected)};
+    }catch(e){return {url,expected,result:'review fetch result',error:e.name};}
+  });
+}
+
 export async function crawl(origin, {verifyRelease=false} = {}) {
   const [robots, sitemap] = await Promise.all([get(origin+'/robots.txt'),get(origin+'/sitemap.xml')]);
   const robotText = await robots.text();
   if(!sitemap.ok) throw Error('Sitemap HTTP '+sitemap.status);
   const urls = [...new Set(sitemapUrls(await sitemap.text()).flatMap(u=>{try{const url=new URL(u);return url.origin===origin?[url.href]:[];}catch{return [];}}))];
   if (!urls.length) throw Error('No same-origin sitemap URLs found; sitemap index or empty sitemap needs review');
+  const robotsBlockedSitemapUrls=urls.flatMap(url=>{const match=googlebotRule(robotText,url);return match.allowed?[]:[{url,rule:match.rule}];});
+  const publicAliasReview=await auditPublicAliases(origin);
   const pages=await pool(urls,4,async url=>{try{
     const r=await get(url);
     const html=await r.text();
@@ -138,7 +204,7 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
   const sisterOrigin=domains.find(d=>d!==origin);
   let sisterSitemapReview;
   try{const response=await get(sisterOrigin+'/sitemap.xml');if(!response.ok)throw Error('Sister sitemap HTTP '+response.status);const siblingUrls=sitemapUrls(await response.text()).filter(u=>{try{return new URL(u).origin===sisterOrigin;}catch{return false;}});if(!siblingUrls.length)throw Error('No sister sitemap URLs');sisterSitemapReview=compareSisterSitemap(linkGraph,siblingUrls);}catch(e){sisterSitemapReview={error:e.message};}
-  return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,linkGraph,sisterSitemapReview,pages:pages.map(({links,anchors,...page})=>page)};
+  return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,robotsBlockedSitemapUrls,publicAliasReview,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,linkGraph,sisterSitemapReview,pages:pages.map(({links,anchors,...page})=>page)};
 }
 export function parsePageSpeed(data) {
   const l=data.lighthouseResult;
@@ -164,6 +230,6 @@ async function main(){
     report.pageSpeed=await pool(jobs,2,([url,strategy])=>pageSpeed(url,strategy));
   }
   console.log(JSON.stringify(report,null,2));
-  if(report.crawl.some(s=>s.error||s.robotsStatus!==200||!s.robotsSitemapDeclared||s.issueCount||s.duplicateTitles?.length||s.missingReleaseUrls?.length)||report.pageSpeed.some(p=>p.error))process.exitCode=1;
+  if(report.crawl.some(s=>s.error||s.robotsStatus!==200||!s.robotsSitemapDeclared||s.robotsBlockedSitemapUrls?.length||s.issueCount||s.duplicateTitles?.length||s.missingReleaseUrls?.length)||report.pageSpeed.some(p=>p.error))process.exitCode=1;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e.message);process.exitCode=1;});

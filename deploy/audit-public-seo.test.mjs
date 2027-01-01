@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {buildLinkReport, compareSisterSitemap, containsCurrentContactLink, containsRetiredContact} from './audit-public-seo.mjs';
+import {googlebotRule, classifyAlias, buildLinkReport, compareSisterSitemap, containsCurrentContactLink, containsRetiredContact} from './audit-public-seo.mjs';
 
 test('normalize the homepage URL, preserving link counts and self-link exclusion',()=>{
   const origin='https://zidditechies.in';
@@ -36,4 +36,25 @@ test('flag the Ziddi Ladki-only number if it reappears on the Techies sites',()=
   assert(containsRetiredContact(old.join('&nbsp;')));
   assert(containsRetiredContact(old.join('-')));
   assert(!containsRetiredContact('85678 75871'));
+});
+
+test('Googlebot crawl rules honor groups, comments, wildcards, anchors and allow ties',()=>{
+  const origin='https://zidditechies.in';
+  const robots='User-agent: *\nDisallow: /\n\nUser-agent: Googlebot\nDisallow: /private\nAllow: /private/public\nDisallow: /*.pdf$\nDisallow: /tie\nAllow: /tie\n\nUser-agent: Googlebot\nDisallow: /hidden # note\n';
+  assert.equal(googlebotRule(robots,origin+'/services').allowed,true);
+  assert.equal(googlebotRule(robots,origin+'/private/data').allowed,false);
+  assert.equal(googlebotRule(robots,origin+'/private/public').allowed,true);
+  assert.equal(googlebotRule(robots,origin+'/docs/a.pdf').allowed,false);
+  assert.equal(googlebotRule(robots,origin+'/docs/a.pdf?view=1').allowed,true);
+  assert.equal(googlebotRule(robots,origin+'/tie').allowed,true);
+  assert.equal(googlebotRule(robots,origin+'/hidden').allowed,false);
+  assert.equal(googlebotRule('User-agent: *\nDisallow: /',origin+'/').allowed,false);
+  assert.equal(googlebotRule('User-agent: *\nDisallow:',origin+'/').allowed,true);
+});
+test('alias findings distinguish redirects, canonicals, missing aliases and conflicts',()=>{
+  const expected='https://zidditechies.com/services.html', alternate='https://www.zidditechies.com/services.html';
+  assert.equal(classifyAlias({status:200,finalUrl:expected,canonical:expected},expected),'redirected to preferred URL');
+  assert.equal(classifyAlias({status:200,finalUrl:alternate,canonical:expected},expected),'canonical points to preferred URL');
+  assert.equal(classifyAlias({status:404,finalUrl:alternate},expected),'not served');
+  assert.equal(classifyAlias({status:200,finalUrl:alternate,canonical:alternate},expected),'review canonical or redirect');
 });
