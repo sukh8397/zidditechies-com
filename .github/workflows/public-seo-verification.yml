@@ -75,11 +75,13 @@ jobs:
         shell: bash
         run: |
           failures=0
-          for page in home ai brand app; do
+          for page in home ai brand app manufacturing marketing; do
             url="https://zidditechies.com/"
             if [ "$page" = ai ]; then url="https://zidditechies.com/ai-automation.html"; fi
             if [ "$page" = brand ]; then url="https://zidditechies.com/brand-management-retainer.html"; fi
             if [ "$page" = app ]; then url="https://zidditechies.com/app-development.html"; fi
+            if [ "$page" = manufacturing ]; then url="https://zidditechies.com/manufacturing-branding.html"; fi
+            if [ "$page" = marketing ]; then url="https://zidditechies.com/digital-marketing.html"; fi
             for profile in mobile desktop; do
               preset=()
               samples=3
@@ -99,7 +101,7 @@ jobs:
           import fs from "node:fs";
           const median = values => { const sorted=[...values].sort((a,b)=>a-b);const n=sorted.length;return n%2?sorted[(n-1)/2]:(sorted[n/2-1]+sorted[n/2])/2; };
           const records=[];
-          for(const page of ["home","ai","brand","app"]) for(const profile of ["mobile","desktop"]){
+          for(const page of ["home","ai","brand","app","manufacturing","marketing"]) for(const profile of ["mobile","desktop"]){
             const files=fs.readdirSync(".").filter(n=>n.startsWith("lighthouse-"+page+"-"+profile+"-")&&n.endsWith(".json"));
             const rows=[];
             for(const file of files){try{const r=JSON.parse(fs.readFileSync(file,"utf8"));if(!r.runtimeError&&typeof r.categories?.performance?.score==="number")rows.push({url:r.finalDisplayedUrl??r.finalUrl,performance:r.categories.performance.score,lcpMs:r.audits["largest-contentful-paint"].numericValue,cls:r.audits["cumulative-layout-shift"].numericValue,tbtMs:r.audits["total-blocking-time"].numericValue})}catch{}}
@@ -107,9 +109,30 @@ jobs:
             if(rows.length!==expected){process.exitCode=1;console.error("Incomplete sample set:",page,profile,rows.length,expected);continue;}
             records.push({test:"Lighthouse lab",page,profile,url:rows[0].url,sampleCount:rows.length,median:{performance:median(rows.map(r=>r.performance)),lcpMs:median(rows.map(r=>r.lcpMs)),cls:median(rows.map(r=>r.cls)),tbtMs:median(rows.map(r=>r.tbtMs))},samples:rows});
           }
+          // Identify recurring main-thread costs without logging query strings.
+          const diagnostics=[];
+          for(const record of records.filter(r=>r.profile==="mobile")){
+            const items=fs.readdirSync(".").filter(n=>n.startsWith("lighthouse-"+record.page+"-mobile-")&&n.endsWith(".json"));
+            const byScript=new Map();
+            for(const file of items){
+              const report=JSON.parse(fs.readFileSync(file,"utf8"));
+              for(const item of report.audits?.["bootup-time"]?.details?.items??[]){
+                if(typeof item.url!=="string"||!Number.isFinite(item.total))continue;
+                let script=item.url;
+                try{const parsed=new URL(script);script=parsed.origin+parsed.pathname;}catch{}
+                const row=byScript.get(script)??{script,totalMs:0,samples:0};
+                row.totalMs+=item.total;row.samples++;byScript.set(script,row);
+              }
+            }
+            diagnostics.push({page:record.page,score:record.median.performance,tbtMs:record.median.tbtMs,topScripts:[...byScript.values()].sort((a,b)=>b.totalMs-a.totalMs).slice(0,6).map(s=>({...s,totalMs:Math.round(s.totalMs)}))});
+          }
+          console.log(JSON.stringify({mobileScriptDiagnostics:diagnostics},null,2));
+          fs.writeFileSync("lighthouse-script-diagnostics.json",JSON.stringify(diagnostics,null,2));
           console.log(JSON.stringify(records,null,2));
           fs.writeFileSync("lighthouse-summary.json",JSON.stringify(records,null,2));
           NODE
+          summary_status=$?
+          if [ "$summary_status" -ne 0 ]; then failures=1; fi
           exit "$failures"
       - name: Keep public-only audit reports
         if: always()
