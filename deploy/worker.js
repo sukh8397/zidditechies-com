@@ -63,7 +63,7 @@ export default {
     }
 
     // Retired public files contained retail-price screenshots. Do not serve them directly.
-    if (["/assets/img/cobb-italy/app-home-720.webp","/assets/img/cobb-italy/app-home.webp","/assets/img/cobb-italy/app-search.webp","/assets/img/cobb-italy/before-search-flow.webp","/assets/img/cobb-italy/app-results.webp"].includes(url.pathname)) {
+    if (["/assets/img/cobb-italy/app-home-720.webp","/assets/img/cobb-italy/app-home.webp","/assets/img/cobb-italy/app-search.webp","/assets/img/cobb-italy/before-search-flow.webp","/assets/img/cobb-italy/app-results.webp","/assets/img/cobb-italy/app-search.png","/assets/img/cobb-italy/app-results.png"].includes(url.pathname)) {
       return new Response("Not available", { status: 410, headers: { "Cache-Control": "no-store", "X-Robots-Tag": "noindex" } });
     }
 

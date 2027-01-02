@@ -6,6 +6,8 @@ on:
     paths:
       - '.github/workflows/public-image-price-review.yml'
       - 'assets/**'
+      - 'deploy/build-cloudflare.mjs'
+      - 'deploy/worker.js'
 permissions:
   contents: read
 concurrency:
@@ -19,13 +21,18 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Build actual public deployment assets
+        run: node deploy/build-cloudflare.mjs
       - name: Install local OCR engine
         run: |
           sudo apt-get update -qq
           sudo apt-get install -y --no-install-recommends tesseract-ocr python3-pil
-      - name: Review tracked public raster images and SVG text for possible price exposure
+      - name: Review deployed raster images and SVG text for possible price exposure
         env:
-          IMAGE_ROOT: 'assets'
+          IMAGE_ROOT: '.cloudflare-dist'
           OMP_THREAD_LIMIT: '1'
         run: |
           /usr/bin/python3 - <<'PY'
@@ -35,7 +42,7 @@ jobs:
           from PIL import Image, ImageOps
           root = Path(os.environ["IMAGE_ROOT"])
           rasters = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".tif", ".tiff", ".bmp", ".avif"}
-          files = [Path(p) for p in subprocess.check_output(["git", "ls-files", "-z", "--", str(root)]).decode().split("\0") if p and Path(p).suffix.lower() in rasters | {".svg"}]
+          files = sorted(p for p in root.rglob("*") if p.is_file() and p.suffix.lower() in rasters | {".svg"})
           patterns = {
               "currency-prefixed number": re.compile(r"(?:[₹$€£]|\b(?:INR|USD|EUR|GBP)\b|\bRs\.?\s*)\s*\d[\d,.]*", re.I),
               "currency-suffixed number": re.compile(r"\b\d[\d,.]*\s*(?:INR|USD|EUR|GBP|rupees)\b", re.I),
@@ -82,7 +89,7 @@ jobs:
           if candidates or limitations:
               print("::warning::Public image review requires manual inspection; see artifact for paths and reasons.")
           if not files:
-              raise SystemExit("No tracked images were found.")
+              raise SystemExit("No public images were found.")
           PY
       - name: Keep review result
         if: always()

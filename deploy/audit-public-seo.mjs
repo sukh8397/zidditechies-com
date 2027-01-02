@@ -223,8 +223,8 @@ async function auditPublicAliases(origin){
 // Public portfolio image URLs retired from the sites; do not infer search-index removal.
 async function auditRetiredPublicAssets(origin) {
   const paths=origin.endsWith('.com')?
-    ['app-home-720.webp','app-home.webp','app-search.webp','before-search-flow.webp','app-results.webp'].map(name=>'/assets/img/cobb-italy/'+name):
-    ['/cobb-italy/app-home-720.webp'];
+    ['app-home-720.webp','app-home.webp','app-search.webp','before-search-flow.webp','app-results.webp','app-search.png','app-results.png'].map(name=>'/assets/img/cobb-italy/'+name):
+    ['/cobb-italy/app-home-720.webp','/cobb-italy/app-search.png'];
   return pool(paths,3,async path=>{
     try {
       const r=await get(origin+path,15000);

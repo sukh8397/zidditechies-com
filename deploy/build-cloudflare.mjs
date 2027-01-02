@@ -33,7 +33,7 @@ const withheld = path.join(output, "case-studies", "ziddi-ladki.html");
 await rm(withheld, { force: true });
 
 // Keep originals in source history but exclude screenshots with retail prices from the public build.
-for (const file of ["app-home-720.webp","app-home.webp","app-search.webp","before-search-flow.webp","app-results.webp"]) {
+for (const file of ["app-home-720.webp","app-home.webp","app-search.webp","before-search-flow.webp","app-results.webp","app-search.png","app-results.png"]) {
   await rm(path.join(output, "assets", "img", "cobb-italy", file), { force: true });
 }
 
