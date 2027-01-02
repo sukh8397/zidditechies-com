@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {googlebotRule, classifyAlias, buildLinkReport, compareSisterSitemap, containsCurrentContactLink, containsRetiredContact, inspectSitemap, inspectJsonLd} from './audit-public-seo.mjs';
+import {hasPublishedServiceRate, googlebotRule, classifyAlias, buildLinkReport, compareSisterSitemap, containsCurrentContactLink, containsRetiredContact, inspectSitemap, inspectJsonLd} from './audit-public-seo.mjs';
 
 test('normalize the homepage URL, preserving link counts and self-link exclusion',()=>{
   const origin='https://zidditechies.in';
@@ -71,4 +71,14 @@ test('JSON-LD audit checks only structured data blocks and reports bad payloads'
   const html='<script>bad javascript</script><script type="application/ld+json">{"@type":"Organization"}</script><script type="application/ld+json">[{"@type":"Service"}]</script><script type="application/ld+json">{"bad":}</script><script type="application/ld+json">null</script>';
   assert.deepEqual(inspectJsonLd(html),{count:4,invalid:[3,4]});
   assert.deepEqual(inspectJsonLd('<html></html>'),{count:0,invalid:[]});
+});
+
+test('service rates are detected in public marketing HTML but not example calculators',()=>{
+  const home='https://zidditechies.in/';
+  assert.equal(hasPublishedServiceRate('<p>&#8377;4,800/month</p>',home),true);
+  assert.equal(hasPublishedServiceRate('<p>$125 / month</p>','https://zidditechies.com/services.html'),true);
+  assert.equal(hasPublishedServiceRate('<script>{"priceRange":"INR 4800"}</script>',home),true);
+  assert.equal(hasPublishedServiceRate('<span data-price-usd="125">Quote</span>',home),true);
+  assert.equal(hasPublishedServiceRate('<p>Example: ₹10,000</p>','https://zidditechies.in/tools/profit-calculator'),false);
+  assert.equal(hasPublishedServiceRate('<h1>Request a tailored proposal</h1>',home),false);
 });

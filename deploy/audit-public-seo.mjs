@@ -6,12 +6,14 @@ const domains = ['https://zidditechies.in', 'https://zidditechies.com'];
 // a release verification failure, not evidence of a Google indexing problem.
 const releaseMarkers = {
   'https://zidditechies.in': {
-    '/': ['Discuss Your Project', 'AI Automation & Agent Integration'],
+    '/': ['Discuss Your Project', 'AI Automation & Agent Integration', 'Contact us for a tailored proposal.'],
+    '/pricing': ['Service Plans'],
     '/services/ai-workflow-integration': ['What does a production AI automation handover include?'],
     '/services/custom-crm-development': ['How should managers measure CRM adoption?'],
     '/services/client-portal-development': ['What should we test before inviting clients?'],
   },
   'https://zidditechies.com': {
+    '/services.html': ['Choose how we work together.', 'Request a tailored proposal.'],
     '/case-studies/nirvaana-nook.html': ['Planning a website for an interior design or architecture practice?'],
     '/about.html': ['digital marketing and B2B lead generation'],
     '/': ['Manufacturing and FMCG brand management'],
@@ -230,7 +232,7 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
     const page={url, status:r.status, finalUrl:r.url, ...parseHtml(html,r.url,r.headers.get('x-robots-tag')??''), ...extractLinkGraph(html,r.url),jsonLd:inspectJsonLd(html)};
     if(verifyRelease)page.missingReleaseMarkers=missingReleaseMarkers(html,releaseMarkers[origin]?.[new URL(url).pathname]??[]);
     const requiresContact=['/','/contact','/contact.html'].includes(new URL(url).pathname);
-    page.issues = [containsRetiredContact(html)&&'Discontinued contact number',requiresContact&&!containsCurrentContactLink(html)&&'Missing official contact link',!r.ok&&'HTTP error',!sameUrl(url,r.url)&&'Redirect',!page.title&&'Missing title',!page.description&&'Missing description',page.h1.length!==1&&'H1 count',page.h1.some(x=>!x)&&'Empty H1',page.canonicalCount!==1&&'Canonical count',!sameUrl(url,page.canonical)&&'Canonical mismatch',page.noindex&&'Noindex',page.jsonLd.invalid.length&&'Invalid JSON-LD',page.missingReleaseMarkers?.length&&'Expected release copy missing'].filter(Boolean);
+    page.issues = [hasPublishedServiceRate(html,url)&&'Public service rate exposed',containsRetiredContact(html)&&'Discontinued contact number',requiresContact&&!containsCurrentContactLink(html)&&'Missing official contact link',!r.ok&&'HTTP error',!sameUrl(url,r.url)&&'Redirect',!page.title&&'Missing title',!page.description&&'Missing description',page.h1.length!==1&&'H1 count',page.h1.some(x=>!x)&&'Empty H1',page.canonicalCount!==1&&'Canonical count',!sameUrl(url,page.canonical)&&'Canonical mismatch',page.noindex&&'Noindex',page.jsonLd.invalid.length&&'Invalid JSON-LD',page.missingReleaseMarkers?.length&&'Expected release copy missing'].filter(Boolean);
     return page;
   }catch(e){return {url,issues:['Fetch error'],error:e.name};}});
   const groups=new Map(), descriptions=new Map();
@@ -243,6 +245,15 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
   try{const response=await get(sisterOrigin+'/sitemap.xml');if(!response.ok)throw Error('Sister sitemap HTTP '+response.status);const siblingUrls=sitemapUrls(await response.text()).filter(u=>{try{return new URL(u).origin===sisterOrigin;}catch{return false;}});if(!siblingUrls.length)throw Error('No sister sitemap URLs');sisterSitemapReview=compareSisterSitemap(linkGraph,siblingUrls);}catch(e){sisterSitemapReview={error:e.message};}
   return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,sitemapIssues,robotsBlockedSitemapUrls,publicAliasReview,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,linkGraph,sisterSitemapReview,pages:pages.map(({links,anchors,...page})=>page)};
 }
+// Detect published service rates, not educational examples or user-input calculators.
+export function hasPublishedServiceRate(html, url) {
+  const path = new URL(url).pathname;
+  const decoded = html.replace(/&#(?:0*8377|x0*20b9);/gi, '₹').replace(/&#(?:0*36|x0*24);/gi, '$').replace(/\\u20b9/gi, '₹');
+  if (/\bdata-(?:price-inr|price-usd|inr-price|usd-price)\s*=|"priceRange"\s*:\s*"[^"]*\d/i.test(decoded)) return true;
+  if (/^\/(?:tools|resources)(?:\/|$)/.test(path)) return false;
+  return /(?:₹|Rs\.?\s*|INR\s*)(?:\s*)(?:4,?800|6,?000|10,?000|12,?500|20,?000|25,?000|0|5)(?![\d,])|\$\s*(?:59|125|249)(?![\d,.])/i.test(decoded);
+}
+
 export function parsePageSpeed(data) {
   const l=data.lighthouseResult;
   if (!l || l.runtimeError) return {error:l?.runtimeError?.code ?? 'Missing Lighthouse result'};
