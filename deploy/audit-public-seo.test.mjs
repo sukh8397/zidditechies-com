@@ -82,3 +82,10 @@ test('service rates are detected in public marketing HTML but not example calcul
   assert.equal(hasPublishedServiceRate('<p>Example: ₹10,000</p>','https://zidditechies.in/tools/profit-calculator'),false);
   assert.equal(hasPublishedServiceRate('<h1>Request a tailored proposal</h1>',home),false);
 });
+
+test('currency guard catches arbitrary prices and portfolio example prices',()=>{
+  const work='https://zidditechies.com/work.html';
+  for(const html of ['<strong>€ 120</strong>', '<p>&euro; 350</p>', '<p>£49.99</p>', '<span>INR 7,750</span>', '<p>999 USD</p>', '<p>₹<b>2,350</b></p>']) assert.equal(hasPublishedServiceRate(html,work),true,html);
+  assert.equal(hasPublishedServiceRate('<script>const example="$100"</script><p>Request a proposal</p>',work),false);
+  assert.equal(hasPublishedServiceRate('<p>Example: ₹250</p>','https://zidditechies.in/resources/example'),false);
+});

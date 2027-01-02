@@ -250,10 +250,15 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
 // Detect published service rates, not educational examples or user-input calculators.
 export function hasPublishedServiceRate(html, url) {
   const path = new URL(url).pathname;
-  const decoded = html.replace(/&#(?:0*8377|x0*20b9);/gi, '₹').replace(/&#(?:0*36|x0*24);/gi, '$').replace(/\\u20b9/gi, '₹');
-  if (/\bdata-(?:price-inr|price-usd|inr-price|usd-price)\s*=|"priceRange"\s*:\s*"[^"]*\d/i.test(decoded)) return true;
+  const decoded = html.replace(/&#(?:0*8377|x0*20b9);|\\u20b9/gi, '₹')
+    .replace(/&#(?:0*36|x0*24);|&dollar;|\\u0024/gi, '$')
+    .replace(/&#(?:0*8364|x0*20ac);|&euro;|\\u20ac/gi, '€')
+    .replace(/&#(?:0*163|x0*a3);|&pound;|\\u00a3/gi, '£')
+    .replace(/&nbsp;|&#160;|&#xA0;/gi, ' ');
+  if (/\bdata-(?:price-inr|price-usd|inr-price|usd-price|price-eur|price-gbp)\s*=|"priceRange"\s*:\s*"[^"]*\d/i.test(decoded)) return true;
   if (/^\/(?:tools|resources)(?:\/|$)/.test(path)) return false;
-  return /(?:₹|Rs\.?\s*|INR\s*)(?:\s*)(?:4,?800|6,?000|10,?000|12,?500|20,?000|25,?000|0|5)(?![\d,])|\$\s*(?:59|125|249)(?![\d,.])/i.test(decoded);
+  const visible = decoded.replace(/<(script|style|noscript)\b[^>]*>[\s\S]*?<\/\1>/gi, ' ').replace(/<!--[\s\S]*?-->/g,' ').replace(/<[^>]*>/g, ' ');
+  return /(?:[₹$€£]|\b(?:Rs\.?|INR|USD|EUR|GBP)\s*)\s*\d[\d,.]*|\b\d[\d,.]*\s*(?:INR|USD|EUR|GBP)\b/i.test(visible);
 }
 
 export function parsePageSpeed(data) {

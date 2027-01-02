@@ -32,6 +32,11 @@ for (const entry of await readdir(root, { withFileTypes: true })) {
 const withheld = path.join(output, "case-studies", "ziddi-ladki.html");
 await rm(withheld, { force: true });
 
+// Keep originals in source history but exclude screenshots with retail prices from the public build.
+for (const file of ["app-home-720.webp","app-home.webp","app-search.webp","before-search-flow.webp","app-results.webp"]) {
+  await rm(path.join(output, "assets", "img", "cobb-italy", file), { force: true });
+}
+
 // Give the theme stylesheet a content-derived URL so stale browser caches cannot mask updates.
 const themeSource = await readFile(path.join(output, "assets/css/ziddi-rebrand.css"));
 const themeHash = createHash("sha256").update(themeSource).digest("hex").slice(0, 12);
