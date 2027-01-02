@@ -18,7 +18,7 @@ Official source: `https://www.exvisit.in/listing` and product/docs pages. Exvisi
 
 ## .IN source and section brief
 
-The connected GitHub account lists no source repository for `zidditechies.in`. The live site is a separate business technology site. Implement in its actual source once identified, ideally as a concise resource section rather than a second near-duplicate feature page. Do not place .IN files in this .COM repository.
+Cloudflare shows `zidditechies.in` deployed from `sukh8397/ziddi-client-os`. A distinct business technology resource is prepared in draft PR https://github.com/sukh8397/ziddi-client-os/pull/7. Keep .IN changes in that repository and coordinate approval of both drafts. Its longer decision-focused page uses different copy and remains noindex, unlinked and out of the sitemap.
 
 Suggested section heading: **Exvisit Studio for research and software workflows**
 
@@ -32,7 +32,7 @@ If this is a paid placement, exchange of services, or arranged reciprocal link f
 
 1. Confirm with the user whether any payment, reciprocal link commitment or other consideration exists; choose disclosure and link attribute accordingly.
 2. Confirm the final product destination and check redirects. The direct homepage is the default; no need to wait for Sai to provide keywords or summary.
-3. Add the distinct .IN section in the real source once found.
+3. Review the separate .IN draft route and decide whether to link it from Resources at launch.
 4. Review desktop/mobile, schema, canonical, destination and social preview. Remove draft noindex and add an internal link/sitemap entry only at an approved launch.
 5. Obtain explicit publication approval before merging/deploying either site, then verify live pages.
 
