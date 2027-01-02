@@ -26,7 +26,6 @@
 <script type="application/ld+json">{"@context":"https://schema.org","@type":"Service","name":"AI automation services","serviceType":"AI workflow automation and business process automation","url":"https://zidditechies.com/ai-automation.html","description":"AI workflow and business process automation services in India. Connect CRM, documents, reporting and internal tools with human review.","provider":{"@type":"Organization","@id":"https://zidditechies.com/#organization","name":"Ziddi Techies","url":"https://zidditechies.com/"},"areaServed":["India","Worldwide"]}</script>
 
   <link rel="preconnect" href="https://www.googletagmanager.com" crossorigin>
-  <script async src="https://www.googletagmanager.com/gtag/js?id=G-LB5JZDK4VD"></script>
 <script>
   window.dataLayer = window.dataLayer || [];
   window.gtag = window.gtag || function () { window.dataLayer.push(arguments); };
@@ -44,6 +43,25 @@
       page_location: location.href,
       page_path: location.pathname + location.search
     });
+  })();
+  // Queue analytics immediately; defer the external runtime until interaction or after load.
+  (function () {
+    var started = false, timer;
+    var events = ['pointerdown', 'keydown', 'scroll', 'touchstart'];
+    function start() {
+      if (started) return;
+      started = true;
+      clearTimeout(timer);
+      events.forEach(function (type) { window.removeEventListener(type, start, true); });
+      var script = document.createElement('script');
+      script.async = true;
+      script.src = 'https://www.googletagmanager.com/gtag/js?id=G-LB5JZDK4VD';
+      document.head.appendChild(script);
+    }
+    function schedule() { if (!started) timer = setTimeout(start, 1500); }
+    events.forEach(function (type) { window.addEventListener(type, start, { passive: true, capture: true }); });
+    if (document.readyState === 'complete') schedule();
+    else window.addEventListener('load', schedule, { once: true });
   })();
 </script>
   <link rel="stylesheet" href="/assets/css/zt-workbench.css">

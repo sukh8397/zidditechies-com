@@ -37,7 +37,7 @@ try {
   if(expectedHash&&version.contentHash!==expectedHash)throw Error("Live release does not match expected build hash");
   console.log("Live release:",version,expectedHash?"(expected hash verified)":"(hash not compared to repository build)");
 }catch(error){failures.push("Release marker: "+error.message);}
-for(const [from,to] of [["/index.html","/"],["/insights/index.html","/insights/"],["/ai-automation","/ai-automation.html"],["/brand-management-retainer/","/brand-management-retainer.html"]]){
+for(const [from,to] of [["/ai-lab","/ai-lab.html"],["/ai-lab/","/ai-lab.html"],["/index.html","/"],["/insights/index.html","/insights/"],["/ai-automation","/ai-automation.html"],["/brand-management-retainer/","/brand-management-retainer.html"]]){
   try {const response=await get(primary+from,{redirect:"manual"});if(response.status!==301||new URL(response.headers.get("location")||"",primary).href!==primary+to) throw Error("unexpected redirect "+response.status);console.log("PASS",from,"->",to);}catch(error){failures.push(from+": "+error.message);}
 }
 if(failures.length){console.error(failures.join("\n"));process.exitCode=1;}else console.log("PASS: live sitemap, canonical URLs, release marker and redirects.");
