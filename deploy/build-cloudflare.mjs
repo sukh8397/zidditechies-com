@@ -139,7 +139,24 @@ for (const location of locations) {
     }
   }
 }
-// Deterministic proof of the generated public content. No credentials, IDs or runtime configuration.
+// Include generated public assets and the Worker routing code in the release proof.
+// Sitemap HTML alone cannot distinguish releases that only retire a public image.
+async function hashPublicFiles(directory, prefix = "") {
+  const entries = (await readdir(directory, { withFileTypes: true })).sort((a,b) => a.name < b.name ? -1 : a.name > b.name ? 1 : 0);
+  for (const entry of entries) {
+    const relative = prefix + entry.name;
+    const absolute = path.join(directory, entry.name);
+    if (entry.isDirectory()) await hashPublicFiles(absolute, relative + "/");
+    else if (entry.isFile()) {
+      const digest = createHash("sha256").update(await readFile(absolute)).digest("hex");
+      siteHash.update("file:" + relative + ":" + digest + "\n");
+    }
+  }
+}
+await hashPublicFiles(output);
+siteHash.update("worker:" + createHash("sha256").update(await readFile(path.join(root, "deploy/worker.js"))).digest("hex") + "\n");
+siteHash.update("redirects:" + redirects.join("\n"));
+// Publish only the deterministic digest, never source files or runtime configuration.
 await writeFile(path.join(output, "site-version.json"), JSON.stringify({
   contentHash: siteHash.digest("hex"),
   sitemapCount: locations.length,

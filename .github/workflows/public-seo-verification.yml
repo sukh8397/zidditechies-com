@@ -5,6 +5,9 @@ on:
     paths:
       # Workflow-only maintenance is run manually; public content changes trigger tests.
       - 'deploy/build-cloudflare.mjs'
+      - 'deploy/worker.js'
+      - 'assets/img/**'
+      - 'wrangler.jsonc'
       - 'deploy/audit-public-seo.mjs'
       - 'deploy/audit-public-seo.test.mjs'
       - 'brand-management-retainer.html'
@@ -55,7 +58,7 @@ jobs:
           # Wait for the independently hosted Cloudflare release before testing it.
           attempts=36
           for attempt in $(seq 1 "$attempts"); do
-            if EXPECTED="$expected" node --input-type=module -e 'try{const r=await fetch("https://zidditechies.com/site-version.json",{cache:"no-store",headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(10000)});const v=await r.json();console.log(JSON.stringify({httpStatus:r.status,expectedHash:process.env.EXPECTED,liveHash:v.contentHash??null}));if(!r.ok||v.contentHash!==process.env.EXPECTED)process.exit(1)}catch{process.exit(1)}'; then break; fi
+            if EXPECTED="$expected" node --input-type=module -e 'try{const r=await fetch("https://zidditechies.com/site-version.json",{cache:"no-store",headers:{"Cache-Control":"no-cache"},signal:AbortSignal.timeout(10000)});const v=await r.json();console.log(JSON.stringify({httpStatus:r.status,expectedHash:process.env.EXPECTED,liveHash:v.contentHash??null}));if(!r.ok||v.contentHash!==process.env.EXPECTED)process.exit(1);const statuses=await Promise.all(["app-search.png","app-results.png"].map(async name=>{const a=await fetch("https://zidditechies.com/assets/img/cobb-italy/"+name,{cache:"no-store",headers:{"Cache-Control":"no-cache"},redirect:"manual",signal:AbortSignal.timeout(10000)});await a.body?.cancel();return a.status}));console.log(JSON.stringify({retiredImageStatuses:statuses}));if(!statuses.every(s=>[404,410].includes(s)))process.exit(1)}catch{process.exit(1)}'; then break; fi
             echo "Waiting for production release ($attempt/$attempts)"
             if [ "$attempt" -lt "$attempts" ]; then sleep 20; fi
           done
