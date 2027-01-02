@@ -13,7 +13,7 @@ const releaseMarkers = {
     '/services/client-portal-development': ['What should we test before inviting clients?'],
   },
   'https://zidditechies.com': {
-    '/case-studies/raja-products.html': ['Planning FMCG brand management and packaging?'],
+    '/case-studies/raja-products.html': ['Plan an FMCG brand management and packaging programme'],
     '/case-studies/daughters-of-the-ganges.html': ['Jewellery brand website and collection storytelling'],
     '/services.html': ['Choose how we work together.', 'Request a tailored proposal.'],
     '/case-studies/nirvaana-nook.html': ['Planning a website for an interior design or architecture practice?'],
