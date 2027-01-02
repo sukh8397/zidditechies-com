@@ -1,0 +1,93 @@
+name: Public image price review
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/public-image-price-review.yml'
+      - 'assets/**'
+permissions:
+  contents: read
+concurrency:
+  group: public-image-price-review
+  cancel-in-progress: true
+jobs:
+  image-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install local OCR engine
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends tesseract-ocr python3-pil
+      - name: Review tracked public raster images and SVG text for possible price exposure
+        env:
+          IMAGE_ROOT: 'assets'
+          OMP_THREAD_LIMIT: '1'
+        run: |
+          /usr/bin/python3 - <<'PY'
+          import concurrent.futures, json, os, re, subprocess, tempfile
+          from pathlib import Path
+          from xml.etree import ElementTree
+          from PIL import Image, ImageOps
+          root = Path(os.environ["IMAGE_ROOT"])
+          rasters = {".png", ".jpg", ".jpeg", ".webp", ".gif", ".tif", ".tiff", ".bmp", ".avif"}
+          files = [Path(p) for p in subprocess.check_output(["git", "ls-files", "-z", "--", str(root)]).decode().split("\0") if p and Path(p).suffix.lower() in rasters | {".svg"}]
+          patterns = {
+              "currency-prefixed number": re.compile(r"(?:[₹$€£]|\b(?:INR|USD|EUR|GBP)\b|\bRs\.?\s*)\s*\d[\d,.]*", re.I),
+              "currency-suffixed number": re.compile(r"\b\d[\d,.]*\s*(?:INR|USD|EUR|GBP|rupees)\b", re.I),
+              "amount near price label": re.compile(r"\b(?:sale price|list price|price|subtotal|amount due|grand total|payable)\s*[:=-]?\s*\d[\d,.]*", re.I),
+              "recurring numeric rate": re.compile(r"\b\d[\d,.]*\s*(?:/\s*(?:month|mo\b|year|yr\b)|per\s+(?:month|year))", re.I)
+          }
+          def identify(text):
+              return [label for label, pattern in patterns.items() if pattern.search(text)]
+          def scan(path):
+              try:
+                  if path.suffix.lower() == ".svg":
+                      doc = ElementTree.parse(path)
+                      content = " ".join(" ".join(node.itertext()) for node in doc.iter() if node.tag.split("}")[-1] in {"text", "title", "desc"})
+                      return {"path": str(path), "kind": "svg-text", "matches": identify(content), "embeddedRaster": any(node.tag.split("}")[-1] == "image" for node in doc.iter())}
+                  with Image.open(path) as image:
+                      frames = getattr(image, "n_frames", 1)
+                      # Scan first frame; animated assets are explicitly identified for visual review.
+                      image = ImageOps.exif_transpose(image).convert("RGBA")
+                      canvas = Image.new("RGB", image.size, "white")
+                      canvas.paste(image, mask=image.getchannel("A"))
+                      largest = max(canvas.size)
+                      if largest < 1200:
+                          factor = min(2, 1200 / largest)
+                          canvas = canvas.resize(tuple(max(1, round(x*factor)) for x in canvas.size), Image.Resampling.LANCZOS)
+                      elif largest > 3600:
+                          canvas.thumbnail((3600,3600), Image.Resampling.LANCZOS)
+                      with tempfile.TemporaryDirectory() as temp:
+                          temp_file = Path(temp) / "ocr.png"
+                          canvas.save(temp_file)
+                          found = set()
+                          for psm in (11, 6):
+                              result = subprocess.run(["tesseract", str(temp_file), "stdout", "-l", "eng", "--psm", str(psm)], capture_output=True, text=True, check=True, timeout=40)
+                              found.update(identify(result.stdout))
+                      return {"path": str(path), "kind": "raster", "matches": sorted(found), "animated": frames > 1}
+              except Exception as error:
+                  return {"path": str(path), "error": type(error).__name__}
+          with concurrent.futures.ThreadPoolExecutor(max_workers=4) as executor:
+              results = list(executor.map(scan, files))
+          candidates = [row for row in results if row.get("matches")]
+          limitations = [row for row in results if row.get("animated") or row.get("embeddedRaster") or "error" in row]
+          summary = {"root": str(root), "filesConsidered": len(files), "successfullyScanned": sum("error" not in r for r in results), "candidateCount": len(candidates), "candidates": candidates, "manualReviewCount": len(limitations), "manualReview": limitations, "note": "Candidates are not confirmed prices. Review images visually; OCR can miss stylized, small, animated or non-English text. Exact recognized amounts are intentionally not retained."}
+          Path("public-image-price-review.json").write_text(json.dumps(summary, indent=2), encoding="utf-8")
+          print(json.dumps(summary, indent=2))
+          if candidates or limitations:
+              print("::warning::Public image review requires manual inspection; see artifact for paths and reasons.")
+          if not files:
+              raise SystemExit("No tracked images were found.")
+          PY
+      - name: Keep review result
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: public-image-price-review
+          path: public-image-price-review.json
+          retention-days: 14
