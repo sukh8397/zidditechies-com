@@ -13,16 +13,18 @@ const releaseMarkers = {
     '/services/client-portal-development': ['What should we test before inviting clients?'],
   },
   'https://zidditechies.com': {
+    '/case-studies/raja-products.html': ['Planning FMCG brand management and packaging?'],
+    '/case-studies/daughters-of-the-ganges.html': ['Jewellery brand website and collection storytelling'],
     '/services.html': ['Choose how we work together.', 'Request a tailored proposal.'],
     '/case-studies/nirvaana-nook.html': ['Planning a website for an interior design or architecture practice?'],
     '/about.html': ['digital marketing and B2B lead generation'],
     '/': ['Manufacturing and FMCG brand management'],
     '/fmcg-brand-management.html': ['FMCG brand launch, packaging refresh and ongoing growth', 'Common questions from FMCG brand owners'],
-    '/app-development.html': ['Client portal project requirements', 'B2B quotation workflow requirements'],
+    '/app-development.html': ['Client portal project requirements', 'B2B quotation workflow requirements', 'Distributor service CRM and after-sales software'],
     '/digital-marketing.html': ['B2B lead generation planning brief'],
     '/insights/b2b-lead-generation-brief.html': ['Connect marketing performance to quotations'],
     '/insights/industrial-product-catalogue-checklist.html': ['Start with a product information inventory', 'Connect product pages to quotation requests'],
-    '/manufacturing-branding.html': ['Industrial website, distributor and B2B lead generation requirements'],
+    '/manufacturing-branding.html': ['Industrial website, distributor and B2B lead generation requirements', 'Dealer support and after-sales service systems'],
   },
 };
 export function missingReleaseMarkers(html, expected = []) {
