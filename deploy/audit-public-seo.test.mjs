@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {googlebotRule, classifyAlias, buildLinkReport, compareSisterSitemap, containsCurrentContactLink, containsRetiredContact} from './audit-public-seo.mjs';
+import {googlebotRule, classifyAlias, buildLinkReport, compareSisterSitemap, containsCurrentContactLink, containsRetiredContact, inspectSitemap, inspectJsonLd} from './audit-public-seo.mjs';
 
 test('normalize the homepage URL, preserving link counts and self-link exclusion',()=>{
   const origin='https://zidditechies.in';
@@ -57,4 +57,18 @@ test('alias findings distinguish redirects, canonicals, missing aliases and conf
   assert.equal(classifyAlias({status:200,finalUrl:alternate,canonical:expected},expected),'canonical points to preferred URL');
   assert.equal(classifyAlias({status:404,finalUrl:alternate},expected),'not served');
   assert.equal(classifyAlias({status:200,finalUrl:alternate,canonical:alternate},expected),'review canonical or redirect');
+});
+
+test('sitemap inspection flags foreign URLs, malformed entries and duplicates without crawling them',()=>{
+  const origin='https://zidditechies.in';
+  const xml='<urlset><url><loc>'+origin+'</loc></url><url><loc>'+origin+'/</loc></url><url><loc>https://example.com/</loc></url><url><loc>/relative</loc></url><url><loc>'+origin+'/services#faq</loc></url><url><loc>'+origin+'/services</loc></url></urlset>';
+  const result=inspectSitemap(xml,origin);
+  assert.deepEqual(result.urls,[origin+'/',origin+'/services']);
+  assert.deepEqual(result.issues.map(x=>x.reason),['Duplicate sitemap URL','Non-canonical or foreign sitemap URL','Invalid absolute URL','Non-canonical or foreign sitemap URL']);
+});
+
+test('JSON-LD audit checks only structured data blocks and reports bad payloads',()=>{
+  const html='<script>bad javascript</script><script type="application/ld+json">{"@type":"Organization"}</script><script type="application/ld+json">[{"@type":"Service"}]</script><script type="application/ld+json">{"bad":}</script><script type="application/ld+json">null</script>';
+  assert.deepEqual(inspectJsonLd(html),{count:4,invalid:[3,4]});
+  assert.deepEqual(inspectJsonLd('<html></html>'),{count:0,invalid:[]});
 });

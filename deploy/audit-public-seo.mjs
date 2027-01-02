@@ -12,6 +12,8 @@ const releaseMarkers = {
     '/services/client-portal-development': ['What should we test before inviting clients?'],
   },
   'https://zidditechies.com': {
+    '/case-studies/nirvaana-nook.html': ['Planning a website for an interior design or architecture practice?'],
+    '/about.html': ['digital marketing and B2B lead generation'],
     '/': ['Manufacturing and FMCG brand management'],
     '/fmcg-brand-management.html': ['FMCG brand launch, packaging refresh and ongoing growth', 'Common questions from FMCG brand owners'],
     '/app-development.html': ['Client portal project requirements', 'B2B quotation workflow requirements'],
@@ -114,6 +116,36 @@ async function get(url, timeout = 20000) {
 function sitemapUrls(xml) {
   return [...xml.matchAll(/<loc>([\s\S]*?)<\/loc>/gi)].map(m => clean(m[1]));
 }
+// Inspect the current flat sitemap without silently dropping malformed or
+// duplicate entries. Only same-origin, credential-free canonical URLs are crawled.
+export function inspectSitemap(xml, origin) {
+  const urls=[], seen=new Set(), issues=[];
+  const entries=sitemapUrls(xml);
+  for(const [i,entry] of entries.entries()){
+    let u;
+    try { u=new URL(entry); } catch { issues.push({entry:i+1,reason:'Invalid absolute URL'});continue; }
+    if(u.origin!==origin||u.username||u.password||u.hash){
+      issues.push({entry:i+1,reason:'Non-canonical or foreign sitemap URL'});continue;
+    }
+    if(seen.has(u.href)){issues.push({entry:i+1,reason:'Duplicate sitemap URL'});continue;}
+    seen.add(u.href);urls.push(u.href);
+  }
+  return {urls,issues};
+}
+
+// Validate JSON syntax and top-level shape, not Google rich-result eligibility.
+export function inspectJsonLd(html) {
+  const scripts=[...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/gi)]
+    .filter(m=>attrs(m[1]).type?.trim().toLowerCase()==='application/ld+json');
+  const invalid=[];
+  for(const [i,script] of scripts.entries()){
+    try{
+      const value=JSON.parse(script[2].trim());
+      if(!value||typeof value!=='object'||(Array.isArray(value)&&(!value.length||value.some(v=>!v||typeof v!=='object'||Array.isArray(v)))))invalid.push(i+1);
+    } catch { invalid.push(i+1); }
+  }
+  return {count:scripts.length,invalid};
+}
 async function pool(items, n, task) {
   const out = new Array(items.length); let cursor = 0;
   await Promise.all(Array.from({length:Math.min(n,items.length)},async()=>{while(cursor<items.length){const i=cursor++;out[i]=await task(items[i]);}})); return out;
@@ -188,17 +220,17 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
   const [robots, sitemap] = await Promise.all([get(origin+'/robots.txt'),get(origin+'/sitemap.xml')]);
   const robotText = await robots.text();
   if(!sitemap.ok) throw Error('Sitemap HTTP '+sitemap.status);
-  const urls = [...new Set(sitemapUrls(await sitemap.text()).flatMap(u=>{try{const url=new URL(u);return url.origin===origin?[url.href]:[];}catch{return [];}}))];
+  const {urls,issues:sitemapIssues}=inspectSitemap(await sitemap.text(),origin);
   if (!urls.length) throw Error('No same-origin sitemap URLs found; sitemap index or empty sitemap needs review');
   const robotsBlockedSitemapUrls=urls.flatMap(url=>{const match=googlebotRule(robotText,url);return match.allowed?[]:[{url,rule:match.rule}];});
   const publicAliasReview=await auditPublicAliases(origin);
   const pages=await pool(urls,4,async url=>{try{
     const r=await get(url);
     const html=await r.text();
-    const page={url, status:r.status, finalUrl:r.url, ...parseHtml(html,r.url,r.headers.get('x-robots-tag')??''), ...extractLinkGraph(html,r.url)};
+    const page={url, status:r.status, finalUrl:r.url, ...parseHtml(html,r.url,r.headers.get('x-robots-tag')??''), ...extractLinkGraph(html,r.url),jsonLd:inspectJsonLd(html)};
     if(verifyRelease)page.missingReleaseMarkers=missingReleaseMarkers(html,releaseMarkers[origin]?.[new URL(url).pathname]??[]);
     const requiresContact=['/','/contact','/contact.html'].includes(new URL(url).pathname);
-    page.issues = [containsRetiredContact(html)&&'Discontinued contact number',requiresContact&&!containsCurrentContactLink(html)&&'Missing official contact link',!r.ok&&'HTTP error',!sameUrl(url,r.url)&&'Redirect',!page.title&&'Missing title',!page.description&&'Missing description',page.h1.length!==1&&'H1 count',page.h1.some(x=>!x)&&'Empty H1',page.canonicalCount!==1&&'Canonical count',!sameUrl(url,page.canonical)&&'Canonical mismatch',page.noindex&&'Noindex',page.missingReleaseMarkers?.length&&'Expected release copy missing'].filter(Boolean);
+    page.issues = [containsRetiredContact(html)&&'Discontinued contact number',requiresContact&&!containsCurrentContactLink(html)&&'Missing official contact link',!r.ok&&'HTTP error',!sameUrl(url,r.url)&&'Redirect',!page.title&&'Missing title',!page.description&&'Missing description',page.h1.length!==1&&'H1 count',page.h1.some(x=>!x)&&'Empty H1',page.canonicalCount!==1&&'Canonical count',!sameUrl(url,page.canonical)&&'Canonical mismatch',page.noindex&&'Noindex',page.jsonLd.invalid.length&&'Invalid JSON-LD',page.missingReleaseMarkers?.length&&'Expected release copy missing'].filter(Boolean);
     return page;
   }catch(e){return {url,issues:['Fetch error'],error:e.name};}});
   const groups=new Map(), descriptions=new Map();
@@ -209,7 +241,7 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
   const sisterOrigin=domains.find(d=>d!==origin);
   let sisterSitemapReview;
   try{const response=await get(sisterOrigin+'/sitemap.xml');if(!response.ok)throw Error('Sister sitemap HTTP '+response.status);const siblingUrls=sitemapUrls(await response.text()).filter(u=>{try{return new URL(u).origin===sisterOrigin;}catch{return false;}});if(!siblingUrls.length)throw Error('No sister sitemap URLs');sisterSitemapReview=compareSisterSitemap(linkGraph,siblingUrls);}catch(e){sisterSitemapReview={error:e.message};}
-  return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,robotsBlockedSitemapUrls,publicAliasReview,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,linkGraph,sisterSitemapReview,pages:pages.map(({links,anchors,...page})=>page)};
+  return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,sitemapIssues,robotsBlockedSitemapUrls,publicAliasReview,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,linkGraph,sisterSitemapReview,pages:pages.map(({links,anchors,...page})=>page)};
 }
 export function parsePageSpeed(data) {
   const l=data.lighthouseResult;
@@ -235,6 +267,6 @@ async function main(){
     report.pageSpeed=await pool(jobs,2,([url,strategy])=>pageSpeed(url,strategy));
   }
   console.log(JSON.stringify(report,null,2));
-  if(report.crawl.some(s=>s.error||s.robotsStatus!==200||!s.robotsSitemapDeclared||s.robotsBlockedSitemapUrls?.length||s.issueCount||s.duplicateTitles?.length||s.missingReleaseUrls?.length)||report.pageSpeed.some(p=>p.error))process.exitCode=1;
+  if(report.crawl.some(s=>s.error||s.robotsStatus!==200||!s.robotsSitemapDeclared||s.robotsBlockedSitemapUrls?.length||s.issueCount||s.sitemapIssues?.length||s.duplicateTitles?.length||s.duplicateDescriptions?.length||s.missingReleaseUrls?.length)||report.pageSpeed.some(p=>p.error))process.exitCode=1;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e.message);process.exitCode=1;});
