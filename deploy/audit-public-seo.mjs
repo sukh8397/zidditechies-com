@@ -20,11 +20,11 @@ const releaseMarkers = {
     '/about.html': ['digital marketing and B2B lead generation'],
     '/': ['Manufacturing and FMCG brand management'],
     '/fmcg-brand-management.html': ['FMCG brand launch, packaging refresh and ongoing growth', 'Common questions from FMCG brand owners'],
-    '/app-development.html': ['Client portal project requirements', 'B2B quotation workflow requirements', 'Distributor service CRM and after-sales software'],
+    '/app-development.html': ['Client portal project requirements', 'B2B quotation workflow requirements', 'Distributor service CRM and after-sales software', 'ERP software requirements checklist'],
     '/digital-marketing.html': ['B2B lead generation planning brief'],
     '/insights/b2b-lead-generation-brief.html': ['Connect marketing performance to quotations'],
     '/insights/industrial-product-catalogue-checklist.html': ['Start with a product information inventory', 'Connect product pages to quotation requests'],
-    '/manufacturing-branding.html': ['Industrial website, distributor and B2B lead generation requirements', 'Dealer support and after-sales service systems'],
+    '/manufacturing-branding.html': ['Industrial website, distributor and B2B lead generation requirements', 'Dealer support and after-sales service systems', 'ERP software requirements checklist'],
   },
 };
 export function missingReleaseMarkers(html, expected = []) {
@@ -201,7 +201,7 @@ async function auditPublicAliases(origin){
     [origin+(com?'/index.html':'/pages/services'),origin+(com?'/':primary)],
     [origin+(com?'/insights/index.html':'/pages/contact'),origin+(com?'/insights/':'/contact')],
   ];
-  if(com)variants.push([origin+'/insights',origin+'/insights/']);
+  if(com)variants.push([origin+'/insights',origin+'/insights/'],[origin+'/ai-lab',origin+'/ai-lab.html'],[origin+'/ai-lab/',origin+'/ai-lab.html']);
   if(!com)variants.push(
     [origin+'/a/shop/',origin+'/'],
     [origin+'/a/shop/collections/frontpage',origin+'/services'],
@@ -220,6 +220,21 @@ async function auditPublicAliases(origin){
   });
 }
 
+// Public portfolio image URLs retired from the sites; do not infer search-index removal.
+async function auditRetiredPublicAssets(origin) {
+  const paths=origin.endsWith('.com')?
+    ['app-home-720.webp','app-home.webp','app-search.webp','before-search-flow.webp','app-results.webp'].map(name=>'/assets/img/cobb-italy/'+name):
+    ['/cobb-italy/app-home-720.webp'];
+  return pool(paths,3,async path=>{
+    try {
+      const r=await get(origin+path,15000);
+      const status=r.status;
+      await r.body?.cancel();
+      return {url:origin+path,status,unavailable:status===404||status===410};
+    } catch(e) {return {url:origin+path,unavailable:false,error:e.name};}
+  });
+}
+
 export async function crawl(origin, {verifyRelease=false} = {}) {
   const [robots, sitemap] = await Promise.all([get(origin+'/robots.txt'),get(origin+'/sitemap.xml')]);
   const robotText = await robots.text();
@@ -227,7 +242,7 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
   const {urls,issues:sitemapIssues}=inspectSitemap(await sitemap.text(),origin);
   if (!urls.length) throw Error('No same-origin sitemap URLs found; sitemap index or empty sitemap needs review');
   const robotsBlockedSitemapUrls=urls.flatMap(url=>{const match=googlebotRule(robotText,url);return match.allowed?[]:[{url,rule:match.rule}];});
-  const publicAliasReview=await auditPublicAliases(origin);
+  const [publicAliasReview,retiredPublicAssets]=await Promise.all([auditPublicAliases(origin),auditRetiredPublicAssets(origin)]);
   const pages=await pool(urls,4,async url=>{try{
     const r=await get(url);
     const html=await r.text();
@@ -245,7 +260,7 @@ export async function crawl(origin, {verifyRelease=false} = {}) {
   const sisterOrigin=domains.find(d=>d!==origin);
   let sisterSitemapReview;
   try{const response=await get(sisterOrigin+'/sitemap.xml');if(!response.ok)throw Error('Sister sitemap HTTP '+response.status);const siblingUrls=sitemapUrls(await response.text()).filter(u=>{try{return new URL(u).origin===sisterOrigin;}catch{return false;}});if(!siblingUrls.length)throw Error('No sister sitemap URLs');sisterSitemapReview=compareSisterSitemap(linkGraph,siblingUrls);}catch(e){sisterSitemapReview={error:e.message};}
-  return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,sitemapIssues,robotsBlockedSitemapUrls,publicAliasReview,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,linkGraph,sisterSitemapReview,pages:pages.map(({links,anchors,...page})=>page)};
+  return {origin,robotsStatus:robots.status,robotsSitemapDeclared:robotText.includes(origin+'/sitemap.xml'),sitemapCount:urls.length,sitemapIssues,robotsBlockedSitemapUrls,publicAliasReview,retiredPublicAssets,issueCount:pages.filter(p=>p.issues.length).length,duplicateTitles:[...groups.values()].filter(x=>x.length>1),duplicateDescriptions:[...descriptions.values()].filter(x=>x.length>1),missingReleaseUrls,linkGraph,sisterSitemapReview,pages:pages.map(({links,anchors,...page})=>page)};
 }
 // Detect published service rates, not educational examples or user-input calculators.
 export function hasPublishedServiceRate(html, url) {
@@ -285,6 +300,6 @@ async function main(){
     report.pageSpeed=await pool(jobs,2,([url,strategy])=>pageSpeed(url,strategy));
   }
   console.log(JSON.stringify(report,null,2));
-  if(report.crawl.some(s=>s.error||s.robotsStatus!==200||!s.robotsSitemapDeclared||s.robotsBlockedSitemapUrls?.length||s.issueCount||s.sitemapIssues?.length||s.duplicateTitles?.length||s.duplicateDescriptions?.length||s.missingReleaseUrls?.length)||report.pageSpeed.some(p=>p.error))process.exitCode=1;
+  if(report.crawl.some(s=>s.error||s.robotsStatus!==200||!s.robotsSitemapDeclared||s.robotsBlockedSitemapUrls?.length||s.retiredPublicAssets?.some(a=>!a.unavailable)||s.issueCount||s.sitemapIssues?.length||s.duplicateTitles?.length||s.duplicateDescriptions?.length||s.missingReleaseUrls?.length)||report.pageSpeed.some(p=>p.error))process.exitCode=1;
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href)main().catch(e=>{console.error(e.message);process.exitCode=1;});
